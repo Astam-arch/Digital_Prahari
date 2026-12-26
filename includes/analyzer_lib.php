@@ -174,6 +174,51 @@ function analyze_scam_input(string $text, string $lang = 'en'): array
         ],
     ][$language];
 
+    $guidanceCopy = [
+        'en' => [
+            'credential_impact' => 'If you follow a request for a password, PIN, or OTP, an attacker could take over an account or wallet and attempt unauthorized transfers.',
+            'kyc_impact' => 'If this is a malicious KYC request, identity documents or personal details could be misused for impersonation or fraud.',
+            'urgency_impact' => 'Threats or rewards can pressure you into paying or sharing details before you verify who sent the message.',
+            'contact_impact' => 'A caller or chat contact may pressure you to reveal a one-time code, make a payment, or disclose personal information.',
+            'remote_impact' => 'If you install remote-access software or share your screen, another person may view or control the device and reach messages or payment apps.',
+            'connection_impact' => 'An unencrypted link or unverified TLS connection may expose information you enter or connect you to an impostor.',
+            'address_impact' => 'An unusual, IP-based, or lookalike address may disguise the destination and lead to a fake sign-in page or unsafe download.',
+            'verification_impact' => 'The online check could not confirm this host. It may be unreachable, restricted, or unsupported; its identity and safety remain unknown.',
+            'no_signal_impact' => 'No specific threat was identified by these checks. New scams or messages without these patterns may still be harmful.',
+            'pause_action' => 'Pause. Do not click further, reply, pay, install software, or share passwords, OTPs, or MPINs because of this message.',
+            'verify_action' => 'Verify separately: open the organization’s official app or type a website address you already know. Do not use contact details supplied in the message.',
+            'credential_action' => 'If you already shared a password, PIN, or OTP, contact the bank or wallet provider immediately through its official channel; secure the account, change credentials from a trusted device, and revoke other sessions.',
+            'kyc_action' => 'Do not upload identity documents through a message link. If you already sent them, contact the relevant bank or service through its official channel, save the message, and report suspected misuse.',
+            'remote_action' => 'If you installed a remote-access app or shared your screen, disconnect that device from the internet. Use another trusted device to contact your provider and secure accounts before removing the app.',
+            'connection_action' => 'Close the link. Do not enter login or payment details over HTTP or an HTTPS connection whose certificate could not be verified.',
+            'address_action' => 'Do not download files or install apps from this message. Check the address carefully in the official app or a trusted bookmark.',
+            'unknown_action' => 'Because the online check could not verify the site, do not enter information or pay until you confirm it independently. A failed check alone does not prove fraud.',
+            'loss_action' => 'If money has already moved, contact your bank or wallet provider immediately to request a block or recall. Save the message, sender details, time, URL, and transaction ID, then report the incident to the Nepal Police Cyber Bureau.',
+            'general_action' => 'Never share a one-time code, password, or MPIN with a caller or message sender.',
+        ],
+        'np' => [
+            'credential_impact' => 'पासवर्ड, PIN वा OTP मागेको अनुरोध मान्दा आक्रमणकारीले खाता वा वालेट कब्जा गरी अनधिकृत कारोबार गर्न सक्छ।',
+            'kyc_impact' => 'KYC अनुरोध खराब नियतले गरिएको भए, पहिचान कागजात वा व्यक्तिगत विवरण प्रतिरूपण वा ठगीका लागि दुरुपयोग हुन सक्छ।',
+            'urgency_impact' => 'धम्की वा पुरस्कारको दबाबले सन्देश कसले पठायो भनेर जाँच्नुअघि पैसा पठाउन वा विवरण दिन लगाउन सक्छ।',
+            'contact_impact' => 'फोन वा च्याट गर्ने व्यक्तिले एकपटक प्रयोग हुने कोड, भुक्तानी वा व्यक्तिगत विवरण माग्न दबाब दिन सक्छ।',
+            'remote_impact' => 'रिमोट पहुँच एप स्थापना वा स्क्रिन सेयर गर्दा अर्को व्यक्तिले उपकरण हेर्न वा नियन्त्रण गर्न र सन्देश वा भुक्तानी एपमा पुग्न सक्छ।',
+            'connection_impact' => 'इन्क्रिप्ट नगरिएको लिङ्क वा प्रमाणीकरण नभएको TLS जडानले तपाईंले लेखेको विवरण खुलाउन वा नक्कली साइटमा पुर्‍याउन सक्छ।',
+            'address_impact' => 'असामान्य, IP-आधारित वा उस्तै देखिने ठेगानाले गन्तव्य लुकाई नक्कली लगइन पृष्ठ वा असुरक्षित डाउनलोडमा पुर्‍याउन सक्छ।',
+            'verification_impact' => 'अनलाइन जाँचले यो होस्ट पुष्टि गर्न सकेन। यो पहुँचबाहिर, अवरुद्ध वा असमर्थित हुन सक्छ; यसको पहिचान र सुरक्षा अज्ञात छन्।',
+            'no_signal_impact' => 'यी जाँचले खास खतरा सङ्केत भेटेनन्। नयाँ ठगी वा यी ढाँचा नदेखाउने सन्देश पनि हानिकारक हुन सक्छन्।',
+            'pause_action' => 'रोक्नुहोस्। यो सन्देशका कारण थप क्लिक, जवाफ, भुक्तानी, सफ्टवेयर स्थापना वा पासवर्ड, OTP, MPIN नदिनुहोस्।',
+            'verify_action' => 'अलग माध्यमबाट पुष्टि गर्नुहोस्: संस्थाको आधिकारिक एप खोल्नुहोस् वा आफूले पहिल्यै चिनेको वेबसाइट ठेगाना टाइप गर्नुहोस्। सन्देशमा दिइएको सम्पर्क विवरण प्रयोग नगर्नुहोस्।',
+            'credential_action' => 'पासवर्ड, PIN वा OTP दिइसक्नुभएको भए बैंक वा वालेट प्रदायकलाई आधिकारिक माध्यमबाट तुरुन्त सम्पर्क गर्नुहोस्; खाता सुरक्षित गर्नुहोस्, विश्वासिलो उपकरणबाट विवरण बदल्नुहोस् र अन्य सेसन बन्द गर्नुहोस्।',
+            'kyc_action' => 'सन्देशको लिङ्कबाट पहिचान कागजात नअपलोड गर्नुहोस्। पहिले नै पठाउनुभएको भए सम्बन्धित बैंक वा सेवालाई आधिकारिक माध्यमबाट सम्पर्क गर्नुहोस्, सन्देश सुरक्षित राख्नुहोस् र दुरुपयोगको आशङ्का रिपोर्ट गर्नुहोस्।',
+            'remote_action' => 'रिमोट पहुँच एप स्थापना वा स्क्रिन सेयर गरिसक्नुभएको भए उपकरणलाई इन्टरनेटबाट विच्छेद गर्नुहोस्। अर्को विश्वासिलो उपकरणबाट प्रदायकलाई सम्पर्क गरी खाता सुरक्षित गरेपछि मात्र एप हटाउनुहोस्।',
+            'connection_action' => 'लिङ्क बन्द गर्नुहोस्। HTTP वा प्रमाणपत्र प्रमाणीकरण नभएको HTTPS जडानमा लगइन वा भुक्तानी विवरण नलेख्नुहोस्।',
+            'address_action' => 'यो सन्देशबाट फाइल डाउनलोड वा एप स्थापना नगर्नुहोस्। आधिकारिक एप वा विश्वासिलो बुकमार्कमा ठेगाना जाँच्नुहोस्।',
+            'unknown_action' => 'अनलाइन जाँचले साइट पुष्टि गर्न सकेन, त्यसैले स्वतन्त्र रूपमा पुष्टि नगरेसम्म विवरण नदिनुहोस् वा भुक्तानी नगर्नुहोस्। जाँच असफल हुनु मात्र ठगीको प्रमाण होइन।',
+            'loss_action' => 'पैसा गइसकेको भए रकम रोक्न वा फिर्ता माग्न बैंक वा वालेट प्रदायकलाई तुरुन्त सम्पर्क गर्नुहोस्। सन्देश, पठाउने व्यक्तिको विवरण, समय, URL र कारोबार ID सुरक्षित राखी नेपाल प्रहरी साइबर ब्युरोलाई रिपोर्ट गर्नुहोस्।',
+            'general_action' => 'फोन वा सन्देश पठाउने व्यक्तिलाई एकपटक प्रयोग हुने कोड, पासवर्ड वा MPIN नदिनुहोस्।',
+        ],
+    ][$language];
+
     $flags = [];
     $hasHttpLink = false;
     $hasOtherScheme = false;
@@ -181,9 +226,12 @@ function analyze_scam_input(string $text, string $lang = 'en'): array
     $hasInternationalizedDomain = false;
     $hasUnverifiedCertificate = false;
     $hasUnverifiedOnlineStatus = false;
+    $remoteAccessGuard = false;
     $lowerText = function_exists('mb_strtolower') ? mb_strtolower($text, 'UTF-8') : strtolower($text);
 
-    $otpGuard = preg_match('/\b(?:otp|mpin|pin|cvv|password|passcode|verification code|one.time password|kyc)\b|ओटिपी|पासवर्ड|पिन/u', $lowerText) === 1;
+    $credentialRequestGuard = preg_match('/\b(?:otp|mpin|pin|cvv|password|passcode|verification code|one.time password)\b|ओटिपी|पासवर्ड|पिन/u', $lowerText) === 1;
+    $kycGuard = preg_match('/\bkyc\b/u', $lowerText) === 1;
+    $otpGuard = $credentialRequestGuard || $kycGuard;
     if ($otpGuard) {
         $flags[] = $messages['credential'];
     }
@@ -197,6 +245,8 @@ function analyze_scam_input(string $text, string $lang = 'en'): array
     if ($callGuard) {
         $flags[] = $messages['call'];
     }
+
+    $remoteAccessGuard = preg_match('/\b(?:remote access|anydesk|teamviewer|rustdesk|quick.?assist|screen share)\b|रिमोट पहुँच|स्क्रिन सेयर/u', $lowerText) === 1;
 
     preg_match_all('~(?:[a-z][a-z0-9+.-]*://|www\.)[^\s<>"\']+|(?<![\p{L}\p{N}_@])(?:\d{1,3}(?:\.\d{1,3}){3}|(?:[\p{L}\p{N}](?:[\p{L}\p{N}-]{0,61}[\p{L}\p{N}])?\.)+[\p{L}]{2,63})(?:/[^\s<>"\']*)?~iu', $text, $matches);
     $domains = [];
@@ -295,6 +345,63 @@ function analyze_scam_input(string $text, string $lang = 'en'): array
         ? ($hasUnverifiedOnlineStatus ? 'UNVERIFIED' : 'NONE')
         : ($score >= 60 ? 'HIGH' : ($score >= 25 ? 'MEDIUM' : 'LOW'));
 
+    $potentialImpacts = [];
+    if ($credentialRequestGuard) {
+        $potentialImpacts[] = $guidanceCopy['credential_impact'];
+    }
+    if ($kycGuard) {
+        $potentialImpacts[] = $guidanceCopy['kyc_impact'];
+    }
+    if ($urgencyGuard) {
+        $potentialImpacts[] = $guidanceCopy['urgency_impact'];
+    }
+    if ($callGuard) {
+        $potentialImpacts[] = $guidanceCopy['contact_impact'];
+    }
+    if ($remoteAccessGuard) {
+        $potentialImpacts[] = $guidanceCopy['remote_impact'];
+    }
+    if ($hasHttpLink || $hasUnverifiedCertificate) {
+        $potentialImpacts[] = $guidanceCopy['connection_impact'];
+    }
+    if ($hasIpAddress || $hasInternationalizedDomain || $hasOtherScheme) {
+        $potentialImpacts[] = $guidanceCopy['address_impact'];
+    }
+    if ($hasUnverifiedOnlineStatus) {
+        $potentialImpacts[] = $guidanceCopy['verification_impact'];
+    }
+    if ($potentialImpacts === []) {
+        $potentialImpacts[] = $guidanceCopy['no_signal_impact'];
+    }
+
+    $safetyActions = [];
+    if ($flags !== [] || $hasUnverifiedOnlineStatus) {
+        $safetyActions[] = $guidanceCopy['pause_action'];
+    }
+    $safetyActions[] = $guidanceCopy['verify_action'];
+    if ($credentialRequestGuard) {
+        $safetyActions[] = $guidanceCopy['credential_action'];
+    }
+    if ($kycGuard) {
+        $safetyActions[] = $guidanceCopy['kyc_action'];
+    }
+    if ($remoteAccessGuard) {
+        $safetyActions[] = $guidanceCopy['remote_action'];
+    }
+    if ($hasHttpLink || $hasUnverifiedCertificate) {
+        $safetyActions[] = $guidanceCopy['connection_action'];
+    }
+    if ($hasIpAddress || $hasInternationalizedDomain || $hasOtherScheme) {
+        $safetyActions[] = $guidanceCopy['address_action'];
+    }
+    if ($hasUnverifiedOnlineStatus) {
+        $safetyActions[] = $guidanceCopy['unknown_action'];
+    }
+    if ($flags === [] && !$hasUnverifiedOnlineStatus) {
+        $safetyActions[] = $guidanceCopy['general_action'];
+    }
+    $safetyActions[] = $guidanceCopy['loss_action'];
+
     return [
         'score' => $score,
         'level' => $level,
@@ -304,5 +411,9 @@ function analyze_scam_input(string $text, string $lang = 'en'): array
         'otp_guard' => $otpGuard,
         'call_guard' => $callGuard,
         'advice' => $messages['advice'],
+        'guidance' => [
+            'potential_impacts' => array_values(array_unique($potentialImpacts)),
+            'safety_actions' => array_values(array_unique($safetyActions)),
+        ],
     ];
 }

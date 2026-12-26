@@ -172,6 +172,10 @@
     if (!result || !['HIGH', 'MEDIUM', 'LOW', 'NONE', 'UNVERIFIED'].includes(result.level)
       || !Number.isFinite(result.score) || !Array.isArray(result.flags) || !Array.isArray(result.domains)
       || !Array.isArray(result.risk_factors)
+      || !result.guidance || !Array.isArray(result.guidance.potential_impacts)
+      || !Array.isArray(result.guidance.safety_actions)
+      || result.guidance.potential_impacts.some((item) => typeof item !== 'string')
+      || result.guidance.safety_actions.some((item) => typeof item !== 'string')
       || result.domains.some((domain) => !domain || typeof domain.host !== 'string'
         || !domain.online_check || !onlineStatuses.includes(domain.online_check.status)
         || !(domain.online_check.http_status === null || Number.isInteger(domain.online_check.http_status)))
@@ -205,29 +209,76 @@
     badge.textContent = `${levelLabel}${Number.isFinite(result.score) ? ` · ${copy('pattern points', 'ढाँचा अङ्क')} ${result.score}/100` : ''}`;
     container.append(badge);
 
-    const scoreBreakdown = document.createElement('section');
-    scoreBreakdown.className = 'dp-score-breakdown';
-    const breakdownTitle = document.createElement('strong');
-    breakdownTitle.textContent = copy('Point breakdown', 'अङ्क विवरण');
-    const breakdownGrid = document.createElement('div');
-    breakdownGrid.className = 'dp-score-breakdown-grid';
-    result.risk_factors.forEach((factor) => {
-      const factorRow = document.createElement('div');
-      factorRow.className = `dp-score-factor${factor.detected ? ' is-detected' : ''}`;
-      const factorLabel = document.createElement('span');
-      factorLabel.textContent = factor.label;
-      const factorPoints = document.createElement('strong');
-      factorPoints.textContent = factor.detected ? `+${factor.points}` : `0 ${copy('points', 'अङ्क')}`;
-      factorRow.append(factorLabel, factorPoints);
-      breakdownGrid.append(factorRow);
-    });
-    const breakdownNote = document.createElement('p');
-    breakdownNote.textContent = copy(
-      'Detected signal weights are added once per category and capped at 100. This score is not a probability or a safety guarantee.',
-      'भेटिएका सङ्केतका अङ्क प्रत्येक प्रकारमा एकपटक जोडिन्छन् र १०० मा सीमित हुन्छन्। यो सम्भाव्यता वा सुरक्षाको ग्यारेन्टी होइन।'
-    );
-    scoreBreakdown.append(breakdownTitle, breakdownGrid, breakdownNote);
-    container.append(scoreBreakdown);
+    if (result.guidance
+      && Array.isArray(result.guidance.potential_impacts)
+      && Array.isArray(result.guidance.safety_actions)) {
+      const guidancePanel = document.createElement('section');
+      guidancePanel.className = `dp-threat-guidance dp-threat-guidance-${level.toLowerCase()}`;
+      const alert = document.createElement('p');
+      alert.className = 'dp-threat-guidance-alert';
+      alert.textContent = {
+        HIGH: copy('DANGER SIGNS — Treat as dangerous until independently verified. This is not proof of fraud.', 'खतराका सङ्केत — स्वतन्त्र रूपमा पुष्टि नभएसम्म खतरनाक मानेर अघि नबढ्नुहोस्। यो ठगीको प्रमाण होइन।'),
+        MEDIUM: copy('WARNING SIGNS — Do not act or share details until verified.', 'चेतावनी सङ्केत — पुष्टि नगरी कुनै कदम नचाल्नुहोस् वा विवरण नदिनुहोस्।'),
+        LOW: copy('CAUTION — Verify the source before acting.', 'सावधानी — कदम चाल्नुअघि स्रोत पुष्टि गर्नुहोस्।'),
+        UNVERIFIED: copy('UNVERIFIED — Do not enter details or pay until checked through a trusted route.', 'पुष्टि नभएको — विश्वासिलो माध्यमबाट जाँच नगरेसम्म विवरण नदिनुहोस् वा भुक्तानी नगर्नुहोस्।'),
+        NONE: copy('NO COMMON SIGNS FOUND — This check cannot guarantee safety.', 'सामान्य सङ्केत भेटिएनन् — यो जाँचले सुरक्षाको ग्यारेन्टी गर्दैन।'),
+      }[level];
+      guidancePanel.append(alert);
+
+      const guidanceGrid = document.createElement('div');
+      guidanceGrid.className = 'dp-threat-guidance-grid';
+      [
+        {
+          title: copy('What could happen next', 'अब के हुन सक्छ'),
+          items: result.guidance.potential_impacts,
+        },
+        {
+          title: copy('What to do now', 'अहिले के गर्ने'),
+          items: result.guidance.safety_actions,
+        },
+      ].forEach(({ title, items }) => {
+        if (!items.length) return;
+        const section = document.createElement('section');
+        const heading = document.createElement('h3');
+        heading.textContent = title;
+        const list = document.createElement('ul');
+        items.forEach((text) => {
+          const item = document.createElement('li');
+          item.textContent = text;
+          list.append(item);
+        });
+        section.append(heading, list);
+        guidanceGrid.append(section);
+      });
+      guidancePanel.append(guidanceGrid);
+      container.append(guidancePanel);
+    }
+
+    if (Array.isArray(result.risk_factors)) {
+      const scoreBreakdown = document.createElement('section');
+      scoreBreakdown.className = 'dp-score-breakdown';
+      const breakdownTitle = document.createElement('strong');
+      breakdownTitle.textContent = copy('Point breakdown', 'अङ्क विवरण');
+      const breakdownGrid = document.createElement('div');
+      breakdownGrid.className = 'dp-score-breakdown-grid';
+      result.risk_factors.forEach((factor) => {
+        const factorRow = document.createElement('div');
+        factorRow.className = `dp-score-factor${factor.detected ? ' is-detected' : ''}`;
+        const factorLabel = document.createElement('span');
+        factorLabel.textContent = factor.label;
+        const factorPoints = document.createElement('strong');
+        factorPoints.textContent = factor.detected ? `+${factor.points}` : `0 ${copy('points', 'अङ्क')}`;
+        factorRow.append(factorLabel, factorPoints);
+        breakdownGrid.append(factorRow);
+      });
+      const breakdownNote = document.createElement('p');
+      breakdownNote.textContent = copy(
+        'Detected signal weights are added once per category and capped at 100. This score is not a probability or a safety guarantee.',
+        'भेटिएका सङ्केतका अङ्क प्रत्येक प्रकारमा एकपटक जोडिन्छन् र १०० मा सीमित हुन्छन्। यो सम्भाव्यता वा सुरक्षाको ग्यारेन्टी होइन।'
+      );
+      scoreBreakdown.append(breakdownTitle, breakdownGrid, breakdownNote);
+      container.append(scoreBreakdown);
+    }
 
     const flags = Array.isArray(result.flags) ? result.flags : [];
     if (flags.length) {
@@ -242,7 +293,7 @@
         list.append(item);
       });
       container.append(heading, list);
-    } else {
+    } else if (!result.guidance) {
       const explanation = document.createElement('p');
       explanation.className = 'dp-analysis-explanation';
       explanation.textContent = level === 'UNVERIFIED'
@@ -256,7 +307,7 @@
         );
       container.append(explanation);
     }
-    if (result.advice) {
+    if (result.advice && !result.guidance) {
       const advice = document.createElement('p');
       advice.className = 'dp-advice';
       advice.textContent = result.advice;

@@ -127,6 +127,19 @@ input[type="file"].dp-sr-only { width: 1px; min-height: 0; padding: 0; border: 0
 .dp-analysis-reasons-title + .dp-flag-list { margin-top: 6px; }
 .dp-analysis-explanation { margin: 10px 0 0; color: var(--muted); font-size: 12px; }
 .dp-advice { margin-top: 12px !important; color: #dce7f4 !important; }
+.dp-threat-guidance { margin-top: 13px; padding: 13px 14px; border: 1px solid; border-radius: 10px; }
+.dp-threat-guidance-high { border-color: rgba(255, 101, 117, .34); background: rgba(255, 101, 117, .09); }
+.dp-threat-guidance-medium, .dp-threat-guidance-unverified { border-color: rgba(246, 184, 74, .31); background: rgba(246, 184, 74, .065); }
+.dp-threat-guidance-low { border-color: rgba(75, 181, 255, .27); background: rgba(75, 181, 255, .055); }
+.dp-threat-guidance-none { border-color: rgba(111, 134, 165, .23); background: rgba(7, 14, 25, .25); }
+.dp-threat-guidance-alert { margin: 0 0 10px; color: #ff9ba5; font-size: 12px; font-weight: 800; line-height: 1.5; }
+.dp-threat-guidance-medium .dp-threat-guidance-alert, .dp-threat-guidance-unverified .dp-threat-guidance-alert { color: #ffd177; }
+.dp-threat-guidance-low .dp-threat-guidance-alert { color: #83cfff; }
+.dp-threat-guidance-none .dp-threat-guidance-alert { color: #dce7f4; }
+.dp-threat-guidance-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 13px; }
+.dp-threat-guidance-grid h3 { margin: 0 0 6px; color: #e4edf8; font-size: 11px; }
+.dp-threat-guidance-grid ul { display: grid; gap: 6px; margin: 0; padding-left: 17px; color: #c7d2e2; font-size: 11px; line-height: 1.5; overflow-wrap: anywhere; }
+.dp-threat-guidance-grid li::marker { color: #ff9ba5; }
 .dp-domain-card { margin-top: 15px; padding: 15px; border: 1px solid rgba(111, 134, 165, .23); border-radius: 11px; background: rgba(27, 41, 60, .6); }
 .dp-domain-card h3 { margin: 0; font-size: 13px; }
 .dp-pill { display: inline-flex; align-items: center; padding: 4px 8px; border: 1px solid rgba(125, 148, 180, .24); border-radius: 999px; color: #aabbd0; font-size: 9px; font-weight: 600; }
@@ -433,6 +446,7 @@ input[type="file"].dp-sr-only { width: 1px; min-height: 0; padding: 0; border: 0
   .dp-actions .dp-btn { flex: 1 1 auto; }
   .dp-ecosystem-heading { align-items: flex-start; flex-direction: column; gap: 7px; }
   .dp-service-card { min-height: 168px; padding: 14px; }
+  .dp-threat-guidance-grid { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 360px) {
   .dp-service-grid { grid-template-columns: 1fr; }
