@@ -18,6 +18,15 @@
     });
   }
 
+  const premiumButton = document.getElementById('premiumButton');
+  const premiumDialog = document.getElementById('premiumDialog');
+  const closePremiumDialog = document.getElementById('closePremiumDialog');
+  premiumButton?.addEventListener('click', () => premiumDialog?.showModal());
+  closePremiumDialog?.addEventListener('click', () => premiumDialog?.close());
+  premiumDialog?.addEventListener('click', (event) => {
+    if (event.target === premiumDialog) premiumDialog.close();
+  });
+
   const revealItems = document.querySelectorAll('.dp-scroll-reveal');
   if (revealItems.length && 'IntersectionObserver' in window && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
     const revealObserver = new IntersectionObserver((entries, observer) => {
@@ -535,6 +544,127 @@
     });
   }
 
+  const firstAidButton = document.getElementById('createFirstAidPlan');
+  if (firstAidButton) {
+    const firstAidResults = document.getElementById('firstAidResults');
+    const firstAidPlan = document.getElementById('firstAidPlan');
+    const firstAidStatus = document.getElementById('firstAidStatus');
+    const firstAidProgress = document.getElementById('firstAidProgress');
+    const firstAidPrint = document.getElementById('printFirstAidPlan');
+    const actionPlans = {
+      money: {
+        title: copy('Money transferred or an unknown transaction', 'पैसा पठाइएको वा अपरिचित कारोबार'),
+        steps: [
+          copy('Contact your bank or wallet provider immediately using its official app, the number on your card, or a number you independently know. Ask whether they can block further transfers, freeze the affected instrument, or try to recall the transaction.', 'आफ्नो बैंक वा वालेट प्रदायकलाई आधिकारिक एप, कार्डमा भएको नम्बर वा आफूले स्वतन्त्र रूपमा चिनेको नम्बरबाट तुरुन्त सम्पर्क गर्नुहोस्। थप कारोबार रोक्न, प्रभावित माध्यम रोक्का गर्न वा कारोबार फिर्ता प्रयास गर्न सकिन्छ कि सोध्नुहोस्।'),
+          copy('Secure the affected account from a trusted device: change its password, sign out other sessions, and follow the provider’s advice about cards, PINs, and wallet access.', 'विश्वासिलो उपकरणबाट प्रभावित खाता सुरक्षित गर्नुहोस्: पासवर्ड बदल्नुहोस्, अन्य सेसन बन्द गर्नुहोस् र कार्ड, PIN तथा वालेट पहुँचबारे प्रदायकको सल्लाह पालना गर्नुहोस्।'),
+          copy('Keep the transaction reference, amount, date/time, recipient details, and original messages. Share them only with your provider or official reporting channel.', 'कारोबार सन्दर्भ, रकम, मिति/समय, प्राप्तकर्ताको विवरण र मूल सन्देश सुरक्षित राख्नुहोस्। प्रदायक वा आधिकारिक रिपोर्ट माध्यमसँग मात्र साझा गर्नुहोस्।'),
+        ],
+      },
+      credentials: {
+        title: copy('Password, OTP, MPIN, or identity document shared', 'पासवर्ड, OTP, MPIN वा परिचयपत्र साझा गरिएको'),
+        steps: [
+          copy('If a password, OTP, or MPIN was shared, contact the affected bank, wallet, or service through its official channel now. Ask them to secure access and review recent activity; never give another OTP to a caller.', 'पासवर्ड, OTP वा MPIN साझा गरिएको भए सम्बन्धित बैंक, वालेट वा सेवालाई आधिकारिक माध्यमबाट अहिले नै सम्पर्क गर्नुहोस्। पहुँच सुरक्षित गर्न र हालका गतिविधि जाँच्न अनुरोध गर्नुहोस्; फोन गर्ने व्यक्तिलाई अर्को OTP नदिनुहोस्।'),
+          copy('From a trusted device, change the exposed password and any reused passwords. Sign out other sessions and enable the service’s multi-factor protection if available.', 'विश्वासिलो उपकरणबाट खुलासा भएको पासवर्ड र अन्यत्र दोहोर्‍याइएको पासवर्ड बदल्नुहोस्। अन्य सेसन बन्द गरी उपलब्ध भए बहु-चरण सुरक्षा चालु गर्नुहोस्।'),
+          copy('If identity documents were sent, contact the relevant service through its official channel, explain what was shared, and ask what protective steps they recommend.', 'परिचयपत्र पठाइएको भए सम्बन्धित सेवालाई आधिकारिक माध्यमबाट सम्पर्क गरी के साझा भयो बताउनुहोस् र उनीहरूले सुझाएका सुरक्षा कदम सोध्नुहोस्।'),
+        ],
+      },
+      remote: {
+        title: copy('Remote-access software installed or screen shared', 'रिमोट पहुँच सफ्टवेयर स्थापना वा स्क्रिन साझा गरिएको'),
+        steps: [
+          copy('Disconnect the affected device from Wi-Fi or mobile data. Do not use it to enter passwords, approve payments, or contact the person who instructed you.', 'प्रभावित उपकरणलाई Wi-Fi वा मोबाइल डाटाबाट विच्छेद गर्नुहोस्। पासवर्ड लेख्न, भुक्तानी स्वीकृत गर्न वा निर्देशन दिने व्यक्तिलाई सम्पर्क गर्न त्यसको प्रयोग नगर्नुहोस्।'),
+          copy('Using a different trusted device, contact your bank or wallet provider through its official channel and secure accounts that were open or visible during the session.', 'अर्को विश्वासिलो उपकरणबाट आधिकारिक माध्यम हुँदै बैंक वा वालेट प्रदायकलाई सम्पर्क गर्नुहोस् र त्यो सत्रमा खुला वा देखिएका खाताहरू सुरक्षित गर्नुहोस्।'),
+          copy('After securing accounts, remove the remote-access app or get help from a trusted technician. Review device permissions and recent account sessions.', 'खाता सुरक्षित गरेपछि रिमोट पहुँच एप हटाउनुहोस् वा विश्वासिलो प्राविधिकको सहायता लिनुहोस्। उपकरणका अनुमति र हालका खाता सेसन जाँच्नुहोस्।'),
+        ],
+      },
+      account: {
+        title: copy('Account access lost or taken over', 'खाताको पहुँच हराएको वा कब्जा भएको'),
+        steps: [
+          copy('Use the service’s official app or type its known website address yourself to start account recovery. Do not use recovery links sent by an unknown person.', 'खाता पुनःप्राप्ति सुरु गर्न सेवाको आधिकारिक एप खोल्नुहोस् वा आफूले चिनेको वेबसाइट ठेगाना आफैँ टाइप गर्नुहोस्। अपरिचित व्यक्तिले पठाएको पुनःप्राप्ति लिङ्क नचलाउनुहोस्।'),
+          copy('Secure the email account and phone number used for recovery. Change reused passwords from a trusted device and sign out other sessions where the service allows it.', 'पुनःप्राप्तिका लागि प्रयोग भएको इमेल खाता र फोन नम्बर सुरक्षित गर्नुहोस्। विश्वासिलो उपकरणबाट दोहोर्‍याइएका पासवर्ड बदल्नुहोस् र सेवाले अनुमति दिएमा अन्य सेसन बन्द गर्नुहोस्।'),
+          copy('Warn contacts through a separate trusted channel if the account may send messages or payment requests in your name.', 'खाताले तपाईंको नाममा सन्देश वा भुक्तानी अनुरोध पठाउन सक्छ भने अलग विश्वासिलो माध्यमबाट आफ्ना सम्पर्कलाई खबर गर्नुहोस्।'),
+        ],
+      },
+      threat: {
+        title: copy('Threats, blackmail, or online harassment', 'धम्की, ब्ल्याकमेल वा अनलाइन दुर्व्यवहार'),
+        steps: [
+          copy('If there is immediate physical danger, move somewhere safer and contact local emergency services or Nepal Police directly.', 'तत्काल शारीरिक खतरा भए सुरक्षित ठाउँमा जानुहोस् र स्थानीय आपतकालीन सेवा वा नेपाल प्रहरीलाई सिधै सम्पर्क गर्नुहोस्।'),
+          copy('Preserve the original messages, account/profile links, dates, and relevant screenshots. Avoid editing originals; store a copy somewhere the other person cannot access.', 'मूल सन्देश, खाता/प्रोफाइल लिङ्क, मिति र सम्बन्धित स्क्रिनसट सुरक्षित राख्नुहोस्। मूल फाइल सम्पादन नगर्नुहोस्; अर्को व्यक्तिले पहुँच नपाउने ठाउँमा प्रतिलिपि राख्नुहोस्।'),
+          copy('Avoid paying, retaliating, or meeting the person. Report the account or content through the platform and seek help from a trusted person and the appropriate authorities.', 'पैसा तिर्ने, बदला लिने वा व्यक्तिलाई भेट्ने काम नगर्नुहोस्। प्लेटफर्ममा खाता वा सामग्री रिपोर्ट गरी विश्वासिलो व्यक्ति र सम्बन्धित निकायबाट सहायता लिनुहोस्।'),
+        ],
+      },
+      message: {
+        title: copy('Suspicious message or link', 'शङ्कास्पद सन्देश वा लिङ्क'),
+        steps: [
+          copy('Stop interacting: do not reply, pay, share a code, or install an app because of the message. If a link is open, close it; do not enter more information.', 'सम्पर्क रोक्नुहोस्: सन्देशका कारण जवाफ, भुक्तानी, कोड साझा वा एप स्थापना नगर्नुहोस्। लिङ्क खुलेको छ भने बन्द गर्नुहोस् र थप जानकारी नलेख्नुहोस्।'),
+          copy('Keep the original message, sender details, time, and URL for reference. Do not forward it with private information to public groups.', 'मूल सन्देश, पठाउने व्यक्तिको विवरण, समय र URL सुरक्षित राख्नुहोस्। निजी जानकारीसहित सार्वजनिक समूहमा नपठाउनुहोस्।'),
+          copy('Verify the claim using the organization’s official app or contact details you find independently, not information in the message. You can use the analyzer for additional warning signs.', 'सन्देशमा भएको जानकारी होइन, संस्थाको आधिकारिक एप वा आफैँले स्वतन्त्र रूपमा फेला पारेको सम्पर्क विवरणबाट दाबी पुष्टि गर्नुहोस्। थप चेतावनी सङ्केतका लागि विश्लेषक प्रयोग गर्न सक्नुहुन्छ।'),
+        ],
+      },
+    };
+    const planOrder = ['money', 'credentials', 'remote', 'account', 'threat', 'message'];
+
+    const updateFirstAidProgress = () => {
+      const steps = Array.from(firstAidPlan.querySelectorAll('input[type="checkbox"]'));
+      const completed = steps.filter((step) => step.checked).length;
+      firstAidProgress.textContent = copy(
+        `${completed} of ${steps.length} steps completed. Your progress is only held in this page.`,
+        `${steps.length} मध्ये ${completed} कदम पूरा भयो। तपाईंको प्रगति यो पृष्ठमै मात्र रहन्छ।`
+      );
+    };
+
+    firstAidButton.addEventListener('click', () => {
+      const selected = new Set(
+        Array.from(document.querySelectorAll('input[name="incident"]:checked'), (input) => input.value)
+      );
+      if (!selected.size) {
+        firstAidStatus.textContent = copy('Select at least one situation to build a checklist.', 'कार्यसूची बनाउन कम्तीमा एउटा अवस्था छान्नुहोस्।');
+        document.querySelector('input[name="incident"]')?.focus();
+        return;
+      }
+
+      firstAidStatus.textContent = '';
+      firstAidPlan.replaceChildren();
+      planOrder.filter((key) => selected.has(key)).forEach((key, groupIndex) => {
+        const plan = actionPlans[key];
+        const section = document.createElement('section');
+        section.className = 'dp-first-aid-group';
+        const heading = document.createElement('h3');
+        heading.textContent = plan.title;
+        const list = document.createElement('ol');
+        plan.steps.forEach((text, stepIndex) => {
+          const item = document.createElement('li');
+          const label = document.createElement('label');
+          label.className = 'dp-first-aid-step';
+          const checkbox = document.createElement('input');
+          checkbox.type = 'checkbox';
+          checkbox.setAttribute('aria-label', copy(
+            `Mark step ${stepIndex + 1} in ${plan.title} complete`,
+            `${plan.title} को ${stepIndex + 1} औँ कदम पूरा भएको चिन्ह लगाउनुहोस्`
+          ));
+          const description = document.createElement('span');
+          description.textContent = text;
+          label.append(checkbox, description);
+          item.append(label);
+          list.append(item);
+        });
+        section.append(heading, list);
+        firstAidPlan.append(section);
+      });
+      firstAidResults.hidden = false;
+      updateFirstAidProgress();
+      firstAidResults.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+
+    firstAidPlan.addEventListener('change', updateFirstAidProgress);
+    firstAidPrint.addEventListener('click', () => {
+      document.body.classList.add('dp-first-aid-print-page');
+      window.print();
+    });
+    window.addEventListener('afterprint', () => {
+      document.body.classList.remove('dp-first-aid-print-page');
+    });
+  }
+
   const reportForm = document.getElementById('reportForm');
   if (reportForm) {
     document.body.classList.add('dp-report-print-page');
@@ -972,13 +1102,18 @@
   if (mediaInput) {
     let previewUrl = '';
     let mediaSelection = 0;
+    let activeMediaElement = null;
+    let mediaTimeoutId = 0;
     const mediaFileSizeLimit = 50 * 1024 * 1024;
+    const dropzone = document.getElementById('mediaDropzone');
+    const clearButton = document.getElementById('clearMedia');
+    const checkStatus = document.getElementById('mediaCheckStatus');
     const preview = document.getElementById('mediaPreview');
     const result = document.getElementById('mediaTriageResult');
-    const setMediaMessage = (label, message) => {
+    const setMediaMessage = (label, message, level = 'mid') => {
       result.replaceChildren();
       const badge = document.createElement('span');
-      badge.className = 'dp-risk dp-risk-mid';
+      badge.className = `dp-risk dp-risk-${level}`;
       badge.textContent = label;
       const description = document.createElement('p');
       description.textContent = message;
@@ -987,71 +1122,197 @@
     mediaInput.addEventListener('change', async () => {
       const currentSelection = ++mediaSelection;
       const file = mediaInput.files?.[0];
+      mediaInput.value = '';
+      window.clearTimeout(mediaTimeoutId);
+      mediaTimeoutId = 0;
+      window.clearTimeout(mediaTimeoutId);
+      mediaTimeoutId = 0;
+      clearButton.hidden = !file;
+      checkStatus.textContent = '';
+      if (activeMediaElement) {
+        activeMediaElement.removeAttribute('src');
+        activeMediaElement.load();
+        activeMediaElement = null;
+      }
       if (previewUrl) URL.revokeObjectURL(previewUrl);
       previewUrl = '';
       preview.replaceChildren();
       if (!file) {
-        setMediaMessage(copy('WAITING FOR FILE', 'फाइल पर्खँदै'), copy('Select a media file to inspect it locally.', 'स्थानीय रूपमा जाँच्न मिडिया फाइल छान्नुहोस्।'));
+        clearButton.hidden = true;
+        setMediaMessage(copy('WAITING FOR FILE', 'फाइल पर्खँदै'), copy('Select or drop a media file to inspect it locally.', 'स्थानीय रूपमा जाँच्न मिडिया फाइल छान्नुहोस् वा यहाँ छोड्नुहोस्।'), 'none');
+        return;
+      }
+      if (file.size === 0) {
+        setMediaMessage(copy('EMPTY FILE', 'खाली फाइल'), copy('Choose a non-empty image, audio, or video file.', 'खाली नभएको तस्बिर, अडियो वा भिडियो फाइल छान्नुहोस्।'));
         return;
       }
       if (file.size > mediaFileSizeLimit) {
         setMediaMessage(copy('FILE TOO LARGE', 'फाइल ठूलो भयो'), copy('Choose a media file no larger than 50 MB.', '५० MB वा सोभन्दा सानो मिडिया फाइल छान्नुहोस्।'));
         return;
       }
+      const mime = file.type.toLowerCase();
+      const extension = file.name.includes('.') ? file.name.split('.').pop().toLowerCase() : '';
+      const extensionKind = {
+        avif: 'image', bmp: 'image', gif: 'image', heic: 'image', heif: 'image',
+        jpe: 'image', jpeg: 'image', jpg: 'image', png: 'image', tif: 'image',
+        tiff: 'image', webp: 'image',
+        aac: 'audio', flac: 'audio', m4a: 'audio', mp3: 'audio', oga: 'audio',
+        ogg: 'audio', opus: 'audio', wav: 'audio', weba: 'audio',
+        '3gp': 'video', avi: 'video', m4v: 'video', mkv: 'video', mov: 'video',
+        mp4: 'video', mpeg: 'video', mpg: 'video', webm: 'video',
+      }[extension];
+      const kind = mime.startsWith('image/') ? 'image'
+        : mime.startsWith('audio/') ? 'audio'
+          : mime.startsWith('video/') ? 'video'
+            : (!mime || mime === 'application/octet-stream') ? extensionKind : '';
+      if (!kind) {
+        setMediaMessage(copy('UNSUPPORTED FILE TYPE', 'असमर्थित फाइल प्रकार'), copy(
+          'Choose a recognized image, audio, or video file. No media preview was generated.',
+          'चिनिएको तस्बिर, अडियो वा भिडियो फाइल छान्नुहोस्। मिडिया पूर्वावलोकन बनाइएन।'
+        ));
+        checkStatus.textContent = copy(
+          'This file type is not supported by the local media review.',
+          'यो फाइल प्रकार स्थानीय मिडिया जाँचका लागि समर्थित छैन।'
+        );
+        return;
+      }
       previewUrl = URL.createObjectURL(file);
-      setMediaMessage(copy('BASIC REVIEW ONLY', 'आधारभूत समीक्षा मात्र'), copy('No AI or deepfake verdict is available.', 'AI वा deepfake निर्णय उपलब्ध छैन।'));
+      setMediaMessage(copy('CHECKING FILE', 'फाइल जाँच हुँदैछ'), copy(
+        'Reading this file in your browser and calculating its SHA-256 fingerprint…',
+        'ब्राउजरमा फाइल पढ्दै र SHA-256 फिङ्गरप्रिन्ट गणना गर्दै…'
+      ));
+      checkStatus.textContent = copy(
+        'The file stays on this device. Larger files may take a little longer.',
+        'फाइल यही उपकरणमा रहन्छ। ठूलो फाइलमा केही समय लाग्न सक्छ।'
+      );
       try {
-        const mime = file.type || copy('Unknown file type', 'अज्ञात फाइल प्रकार');
         const hash = await window.sha256File(file);
         if (currentSelection !== mediaSelection) return;
         const metadata = document.createElement('div');
         metadata.className = 'dp-file-meta';
         const info = document.createElement('span');
-        info.textContent = `${copy('File', 'फाइल')}: ${file.name} · ${formatBytes(file.size)} · ${mime}`;
+        info.textContent = `${copy('File', 'फाइल')}: ${file.name} · ${formatBytes(file.size)} · ${mime || copy(`Type inferred from .${extension} filename`, `.${extension} फाइलनामबाट प्रकार अनुमान गरिएको`)}`;
         const fingerprint = document.createElement('span');
         fingerprint.textContent = `SHA-256: ${hash}`;
         metadata.append(info, fingerprint);
+        const copyHashButton = document.createElement('button');
+        copyHashButton.type = 'button';
+        copyHashButton.className = 'dp-text-button dp-copy-media-hash';
+        copyHashButton.textContent = copy('Copy SHA-256 fingerprint', 'SHA-256 फिङ्गरप्रिन्ट प्रतिलिपि गर्नुहोस्');
+        copyHashButton.addEventListener('click', async () => {
+          try {
+            await navigator.clipboard.writeText(hash);
+            checkStatus.textContent = copy(
+              'Fingerprint copied. Keep the original media file separately.',
+              'फिङ्गरप्रिन्ट प्रतिलिपि भयो। मूल मिडिया फाइल छुट्टै सुरक्षित राख्नुहोस्।'
+            );
+          } catch (error) {
+            checkStatus.textContent = `${copy('Could not copy the fingerprint: ', 'फिङ्गरप्रिन्ट प्रतिलिपि हुन सकेन: ')}${error.message}`;
+          }
+        });
+        metadata.append(copyHashButton);
+        if (file.lastModified > 0) {
+          const timestamp = document.createElement('span');
+          timestamp.textContent = `${copy('File modified (device timestamp)', 'फाइल परिमार्जित (उपकरणको समय)')}: ${new Date(file.lastModified).toLocaleString(isNepali ? 'ne-NP' : 'en-GB')}`;
+          metadata.append(timestamp);
+        }
 
-        if (file.type.startsWith('image/')) {
+        if (kind === 'image') {
           const image = new Image();
           image.alt = copy('Local preview of selected image', 'छानिएको तस्बिरको स्थानीय पूर्वावलोकन');
-          image.src = previewUrl;
           image.addEventListener('load', () => {
             if (currentSelection !== mediaSelection) return;
             const dimensions = document.createElement('span');
             dimensions.textContent = `${copy('Image dimensions', 'तस्बिरको आकार')}: ${image.naturalWidth} × ${image.naturalHeight}`;
             metadata.append(dimensions);
+            setMediaMessage(copy('LOCAL REVIEW COMPLETE', 'स्थानीय जाँच पूरा भयो'), copy('The file is readable; this is not an authenticity verdict.', 'फाइल पढ्न सकिन्छ; यो वास्तविकता प्रमाणीकरण होइन।'), 'none');
+            checkStatus.textContent = copy(
+              'The browser decoded the image and calculated its fingerprint. Readability does not prove authenticity.',
+              'ब्राउजरले तस्बिर पढ्यो र फिङ्गरप्रिन्ट बनायो। पढ्न मिल्नुले वास्तविकता प्रमाणित गर्दैन।'
+            );
           }, { once: true });
           image.addEventListener('error', () => {
             if (currentSelection !== mediaSelection) return;
             const failure = document.createElement('span');
             failure.textContent = copy('The browser could not preview this image.', 'ब्राउजरले यो तस्बिर पूर्वावलोकन गर्न सकेन।');
             metadata.append(failure);
+            setMediaMessage(copy('PREVIEW UNAVAILABLE', 'पूर्वावलोकन उपलब्ध छैन'), copy('The browser could not decode this image. The fingerprint may still be available.', 'ब्राउजरले यो तस्बिर पढ्न सकेन। फिङ्गरप्रिन्ट भने उपलब्ध हुन सक्छ।'), 'mid');
           }, { once: true });
+          image.src = previewUrl;
           preview.append(image);
-        } else if (file.type.startsWith('video/')) {
+        } else if (kind === 'video') {
           const video = document.createElement('video');
+          activeMediaElement = video;
           video.controls = true;
           video.preload = 'metadata';
-          video.src = previewUrl;
           video.addEventListener('loadedmetadata', () => {
             if (currentSelection !== mediaSelection) return;
+            window.clearTimeout(mediaTimeoutId);
+            mediaTimeoutId = 0;
             const duration = document.createElement('span');
-            duration.textContent = `${copy('Duration', 'अवधि')}: ${Math.round(video.duration)} ${copy('seconds', 'सेकेन्ड')}`;
-            metadata.append(duration);
+            duration.textContent = `${copy('Duration', 'अवधि')}: ${Number.isFinite(video.duration) ? `${video.duration < 1 ? video.duration.toFixed(2) : Math.round(video.duration)} ${copy('seconds', 'सेकेन्ड')}` : copy('Unavailable', 'उपलब्ध छैन')}`;
+            const dimensions = document.createElement('span');
+            dimensions.textContent = `${copy('Video dimensions', 'भिडियोको आकार')}: ${video.videoWidth} × ${video.videoHeight} px`;
+            metadata.append(duration, dimensions);
+            setMediaMessage(copy('LOCAL REVIEW COMPLETE', 'स्थानीय जाँच पूरा भयो'), copy('The file is readable; this is not an authenticity verdict.', 'फाइल पढ्न सकिन्छ; यो वास्तविकता प्रमाणीकरण होइन।'), 'none');
+            checkStatus.textContent = copy(
+              'The browser read the video metadata and calculated its fingerprint. Readability does not prove authenticity.',
+              'ब्राउजरले भिडियोको विवरण पढ्यो र फिङ्गरप्रिन्ट बनायो। पढ्न मिल्नुले वास्तविकता प्रमाणित गर्दैन।'
+            );
           }, { once: true });
+          video.addEventListener('error', () => {
+            if (currentSelection !== mediaSelection) return;
+            window.clearTimeout(mediaTimeoutId);
+            mediaTimeoutId = 0;
+            metadata.append(document.createTextNode(copy('The browser could not read this video.', 'ब्राउजरले यो भिडियो पढ्न सकेन।')));
+            setMediaMessage(copy('PREVIEW UNAVAILABLE', 'पूर्वावलोकन उपलब्ध छैन'), copy('The browser could not read this video. The fingerprint may still be available.', 'ब्राउजरले यो भिडियो पढ्न सकेन। फिङ्गरप्रिन्ट भने उपलब्ध हुन सक्छ।'), 'mid');
+          }, { once: true });
+          video.src = previewUrl;
+          mediaTimeoutId = window.setTimeout(() => {
+            if (currentSelection !== mediaSelection) return;
+            mediaTimeoutId = 0;
+            metadata.append(document.createTextNode(copy('Reading video metadata timed out.', 'भिडियो विवरण पढ्ने समय सकियो।')));
+            setMediaMessage(copy('PREVIEW UNAVAILABLE', 'पूर्वावलोकन उपलब्ध छैन'), copy(
+              'The browser could not read video metadata in time. The fingerprint may still be available.',
+              'ब्राउजरले समयमा भिडियो विवरण पढ्न सकेन। फिङ्गरप्रिन्ट भने उपलब्ध हुन सक्छ।'
+            ), 'mid');
+          }, 10000);
           preview.append(video);
-        } else if (file.type.startsWith('audio/')) {
+        } else if (kind === 'audio') {
           const audio = document.createElement('audio');
+          activeMediaElement = audio;
           audio.controls = true;
           audio.preload = 'metadata';
-          audio.src = previewUrl;
           audio.addEventListener('loadedmetadata', () => {
             if (currentSelection !== mediaSelection) return;
+            window.clearTimeout(mediaTimeoutId);
+            mediaTimeoutId = 0;
             const duration = document.createElement('span');
-            duration.textContent = `${copy('Duration', 'अवधि')}: ${Math.round(audio.duration)} ${copy('seconds', 'सेकेन्ड')}`;
+            duration.textContent = `${copy('Duration', 'अवधि')}: ${Number.isFinite(audio.duration) ? `${audio.duration < 1 ? audio.duration.toFixed(2) : Math.round(audio.duration)} ${copy('seconds', 'सेकेन्ड')}` : copy('Unavailable', 'उपलब्ध छैन')}`;
             metadata.append(duration);
+            setMediaMessage(copy('LOCAL REVIEW COMPLETE', 'स्थानीय जाँच पूरा भयो'), copy('The file is readable; this is not an authenticity verdict.', 'फाइल पढ्न सकिन्छ; यो वास्तविकता प्रमाणीकरण होइन।'), 'none');
+            checkStatus.textContent = copy(
+              'The browser read the audio metadata and calculated its fingerprint. Readability does not prove authenticity.',
+              'ब्राउजरले अडियोको विवरण पढ्यो र फिङ्गरप्रिन्ट बनायो। पढ्न मिल्नुले वास्तविकता प्रमाणित गर्दैन।'
+            );
           }, { once: true });
+          audio.addEventListener('error', () => {
+            if (currentSelection !== mediaSelection) return;
+            window.clearTimeout(mediaTimeoutId);
+            mediaTimeoutId = 0;
+            metadata.append(document.createTextNode(copy('The browser could not read this audio.', 'ब्राउजरले यो अडियो पढ्न सकेन।')));
+            setMediaMessage(copy('PREVIEW UNAVAILABLE', 'पूर्वावलोकन उपलब्ध छैन'), copy('The browser could not read this audio. The fingerprint may still be available.', 'ब्राउजरले यो अडियो पढ्न सकेन। फिङ्गरप्रिन्ट भने उपलब्ध हुन सक्छ।'), 'mid');
+          }, { once: true });
+          audio.src = previewUrl;
+          mediaTimeoutId = window.setTimeout(() => {
+            if (currentSelection !== mediaSelection) return;
+            mediaTimeoutId = 0;
+            metadata.append(document.createTextNode(copy('Reading audio metadata timed out.', 'अडियो विवरण पढ्ने समय सकियो।')));
+            setMediaMessage(copy('PREVIEW UNAVAILABLE', 'पूर्वावलोकन उपलब्ध छैन'), copy(
+              'The browser could not read audio metadata in time. The fingerprint may still be available.',
+              'ब्राउजरले समयमा अडियो विवरण पढ्न सकेन। फिङ्गरप्रिन्ट भने उपलब्ध हुन सक्छ।'
+            ), 'mid');
+          }, 10000);
           preview.append(audio);
         }
         preview.append(metadata);
@@ -1060,6 +1321,56 @@
         setMediaMessage(copy('LOCAL CHECK FAILED', 'स्थानीय जाँच असफल'), `${copy('File inspection failed: ', 'फाइल जाँच असफल: ')}${error.message}`);
       }
     });
+    clearButton.addEventListener('click', () => {
+      mediaSelection += 1;
+      window.clearTimeout(mediaTimeoutId);
+      mediaTimeoutId = 0;
+      window.clearTimeout(mediaTimeoutId);
+      mediaTimeoutId = 0;
+      if (activeMediaElement) {
+        activeMediaElement.removeAttribute('src');
+        activeMediaElement.load();
+        activeMediaElement = null;
+      }
+      if (previewUrl) URL.revokeObjectURL(previewUrl);
+      previewUrl = '';
+      preview.replaceChildren();
+      checkStatus.textContent = '';
+      clearButton.hidden = true;
+      mediaInput.value = '';
+      setMediaMessage(
+        copy('WAITING FOR FILE', 'फाइल पर्खँदै'),
+        copy('Select or drop a media file to inspect it locally.', 'स्थानीय रूपमा जाँच्न मिडिया फाइल छान्नुहोस् वा यहाँ छोड्नुहोस्।'),
+        'none'
+      );
+    });
+    dropzone.addEventListener('click', () => mediaInput.click());
+    ['dragenter', 'dragover'].forEach((eventName) => {
+      dropzone.addEventListener(eventName, (event) => {
+        event.preventDefault();
+        dropzone.classList.add('is-dragging');
+      });
+    });
+    ['dragleave', 'drop'].forEach((eventName) => {
+      dropzone.addEventListener(eventName, (event) => {
+        event.preventDefault();
+        dropzone.classList.remove('is-dragging');
+      });
+    });
+    dropzone.addEventListener('drop', (event) => {
+      const file = event.dataTransfer?.files?.[0] || null;
+      if (!file) return;
+      mediaInput.value = '';
+      const transfer = new DataTransfer();
+      transfer.items.add(file);
+      mediaInput.files = transfer.files;
+      mediaInput.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    window.addEventListener('pagehide', () => {
+      window.clearTimeout(mediaTimeoutId);
+      if (activeMediaElement) activeMediaElement.removeAttribute('src');
+      if (previewUrl) URL.revokeObjectURL(previewUrl);
+    }, { once: true });
   }
 
   const quiz = document.getElementById('quizApp');

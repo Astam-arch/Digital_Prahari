@@ -21,36 +21,27 @@ $navCopy = [
     'en' => [
         'overview' => 'Home',
         'analyzer' => 'CyberShield',
-        'digital_rakshak' => 'Digital Rakshak',
-        'report' => 'Scam Shati',
-        'media' => 'Media Check',
+        'report' => 'Smart Report',
         'cyber_class' => 'Cyber Class',
-        'wifi_guardian' => 'WiFi Guardian',
-        'password_check' => 'Password Check',
-        'cta' => 'Analyze a link',
+        'response_guide' => 'Analysis',
+        'premium' => 'Premium',
     ],
     'np' => [
         'overview' => 'अवलोकन',
         'analyzer' => 'साइबर शिल्ड',
-        'digital_rakshak' => 'डिजिटल रक्षक',
         'report' => 'स्क्याम साथी',
-        'media' => 'मिडिया जाँच',
         'cyber_class' => 'साइबर कक्षा',
-        'wifi_guardian' => 'वाइफाइ गार्डियन',
-        'password_check' => 'पासवर्ड जाँच',
-        'cta' => 'लिङ्क जाँच्नुहोस्',
+        'response_guide' => 'स्क्याम प्राथमिक सहायता',
+        'premium' => 'प्रिमियम',
     ],
 ][$lang];
 
 $navItems = [
     ['href' => 'index.php', 'file' => 'index.php', 'label' => $navCopy['overview']],
     ['href' => 'analyzer.php', 'file' => 'analyzer.php', 'label' => $navCopy['analyzer']],
-    ['href' => 'impersonation.php', 'file' => 'impersonation.php', 'label' => $navCopy['digital_rakshak']],
+    ['href' => 'response-guide.php', 'file' => 'response-guide.php', 'label' => $navCopy['response_guide']],
     ['href' => 'report.php', 'file' => 'report.php', 'label' => $navCopy['report']],
-    ['href' => 'media.php', 'file' => 'media.php', 'label' => $navCopy['media']],
     ['href' => 'quiz.php', 'file' => 'quiz.php', 'label' => $navCopy['cyber_class']],
-    ['href' => 'wifi-guardian.php', 'file' => 'wifi-guardian.php', 'label' => $navCopy['wifi_guardian']],
-    ['href' => 'password-checker.php', 'file' => 'password-checker.php', 'label' => $navCopy['password_check']],
 ];
 ?>
 <!doctype html>
@@ -81,13 +72,54 @@ $navItems = [
         <?php endforeach; ?>
       </nav>
       <div class="dp-header-actions">
-        <a class="dp-header-cta" href="analyzer.php?lang=<?= htmlspecialchars($lang, ENT_QUOTES, 'UTF-8') ?>">
-          <span><?= htmlspecialchars($navCopy['cta'], ENT_QUOTES, 'UTF-8') ?></span><span aria-hidden="true">→</span>
-        </a>
+        <button type="button" class="dp-header-cta" id="premiumButton"><?= htmlspecialchars($navCopy['premium'], ENT_QUOTES, 'UTF-8') ?></button>
       </div>
     </div>
     <button type="button" class="dp-nav-toggle" id="dpNavToggle" aria-expanded="false" aria-controls="dpNavMenu" aria-label="Toggle navigation">
       <span></span><span></span><span></span>
     </button>
   </div>
-</header><main class="dp-main">
+</header>
+<dialog class="dp-premium-dialog" id="premiumDialog" aria-labelledby="premiumDialogTitle">
+  <div class="dp-premium-dialog-content">
+    <div class="dp-premium-dialog-heading">
+      <div>
+        <span class="dp-eyebrow"><?= htmlspecialchars(dp_t('PREMIUM ACCESS', 'प्रिमियम पहुँच'), ENT_QUOTES, 'UTF-8') ?></span>
+        <h2 id="premiumDialogTitle"><?= htmlspecialchars(dp_t('Explore Premium features', 'प्रिमियम सुविधाहरू हेर्नुहोस्'), ENT_QUOTES, 'UTF-8') ?></h2>
+      </div>
+      <button type="button" class="dp-premium-dialog-close" id="closePremiumDialog" aria-label="<?= htmlspecialchars(dp_t('Close Premium options', 'प्रिमियम विकल्प बन्द गर्नुहोस्'), ENT_QUOTES, 'UTF-8') ?>">×</button>
+    </div>
+    <p class="dp-premium-price"><span><?= htmlspecialchars(dp_t('Premium access', 'प्रिमियम पहुँच'), ENT_QUOTES, 'UTF-8') ?></span><strong>Rs. 300</strong></p>
+    <div class="dp-premium-features">
+    <article class="dp-premium-feature is-locked" aria-disabled="true">
+      <span class="dp-premium-badge"><?= htmlspecialchars(dp_t('PREMIUM', 'प्रिमियम'), ENT_QUOTES, 'UTF-8') ?></span>
+      <span class="dp-premium-feature-title">
+        <svg class="dp-premium-lock" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"></rect><path d="M8 10V7a4 4 0 0 1 8 0v3"></path><path d="M12 14v3"></path></svg>
+        <strong><?= htmlspecialchars(dp_t('Digital Rakshak', 'डिजिटल रक्षक'), ENT_QUOTES, 'UTF-8') ?></strong>
+      </span>
+        <span class="dp-premium-description"><?= htmlspecialchars(dp_t('Check public profiles and messages for impersonation warning signs.', 'नक्कली परिचयका चेतावनी सङ्केतका लागि सार्वजनिक प्रोफाइल र सन्देश जाँच्नुहोस्।'), ENT_QUOTES, 'UTF-8') ?></span>
+      <span class="dp-premium-action"><?= htmlspecialchars(dp_t('Locked', 'लक गरिएको'), ENT_QUOTES, 'UTF-8') ?></span>
+    </article>
+    <article class="dp-premium-feature is-locked" aria-disabled="true">
+      <span class="dp-premium-badge"><?= htmlspecialchars(dp_t('PREMIUM', 'प्रिमियम'), ENT_QUOTES, 'UTF-8') ?></span>
+      <span class="dp-premium-feature-title">
+        <svg class="dp-premium-lock" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"></rect><path d="M8 10V7a4 4 0 0 1 8 0v3"></path><path d="M12 14v3"></path></svg>
+        <strong><?= htmlspecialchars(dp_t('WiFi Guardian', 'WiFi Guardian'), ENT_QUOTES, 'UTF-8') ?></strong>
+      </span>
+        <span class="dp-premium-description"><?= htmlspecialchars(dp_t('Review Wi-Fi warning signs and available local connection details.', 'Wi-Fi का चेतावनी सङ्केत र उपलब्ध स्थानीय जडान विवरण समीक्षा गर्नुहोस्।'), ENT_QUOTES, 'UTF-8') ?></span>
+      <span class="dp-premium-action"><?= htmlspecialchars(dp_t('Locked', 'लक गरिएको'), ENT_QUOTES, 'UTF-8') ?></span>
+    </article>
+    <article class="dp-premium-feature is-locked is-unavailable" aria-disabled="true">
+        <span class="dp-premium-badge is-coming-soon"><?= htmlspecialchars(dp_t('COMING SOON', 'चाँडै आउँदैछ'), ENT_QUOTES, 'UTF-8') ?></span>
+      <span class="dp-premium-feature-title">
+        <svg class="dp-premium-lock" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"></rect><path d="M8 10V7a4 4 0 0 1 8 0v3"></path><path d="M12 14v3"></path></svg>
+        <strong><?= htmlspecialchars(dp_t('Deepfake AI', 'डीपफेक एआई'), ENT_QUOTES, 'UTF-8') ?></strong>
+      </span>
+      <span class="dp-premium-description"><?= htmlspecialchars(dp_t('Deepfake detection is not available yet. Do not treat media preview or metadata as an authenticity check.', 'डीपफेक पहिचान अहिले उपलब्ध छैन। मिडिया पूर्वावलोकन वा मेटाडेटालाई वास्तविकता जाँच नमान्नुहोस्।'), ENT_QUOTES, 'UTF-8') ?></span>
+        <span class="dp-premium-action"><?= htmlspecialchars(dp_t('Not available yet', 'अहिले उपलब्ध छैन'), ENT_QUOTES, 'UTF-8') ?></span>
+      </article>
+    </div>
+    <p class="dp-premium-note"><?= htmlspecialchars(dp_t('Premium features are locked. Payment and activation are not available yet.', 'प्रिमियम सुविधाहरू लक गरिएका छन्। भुक्तानी र सक्रियता अहिले उपलब्ध छैन।'), ENT_QUOTES, 'UTF-8') ?></p>
+  </div>
+</dialog>
+<main class="dp-main">

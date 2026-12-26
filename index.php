@@ -69,7 +69,7 @@ $serviceModules = [
     ],
     [
         'number' => '03',
-        'title' => 'ScamSathi',
+        'title' => 'Smart Report',
         'description' => dp_t('Private evidence fingerprints and report drafts', 'निजी प्रमाण फिङ्गरप्रिन्ट र रिपोर्ट मस्यौदा'),
         'href' => 'report.php',
     ],
@@ -89,7 +89,14 @@ $serviceModules = [
         'number' => '06',
         'title' => 'Password Check',
         'description' => dp_t('Check password length and variety privately on this device', 'यस उपकरणमै पासवर्डको लम्बाइ र विविधता निजी रूपमा जाँच्नुहोस्'),
-        'href' => 'password-checker.php',
+        'href' => 'response-guide.php',
+        'anchor' => '#password-checker',
+    ],
+    [
+        'number' => '07',
+        'title' => dp_t('Analysis', 'स्क्याम प्राथमिक सहायता'),
+        'description' => dp_t('Get a private, prioritized response checklist for what happened to you', 'तपाईंलाई के भयो भन्ने आधारमा निजी र प्राथमिकताक्रमको कार्यसूची पाउनुहोस्'),
+        'href' => 'response-guide.php',
     ],
 ];
 ?>
@@ -117,7 +124,7 @@ $serviceModules = [
 <section class="dp-section dp-container">
   <div class="dp-ecosystem-heading dp-scroll-reveal">
     <div>
-      <span class="dp-eyebrow"><?= htmlspecialchars(dp_t('ONE PLATFORM · SIX CONNECTED SERVICES', 'एउटै प्लेटफर्म · छ जोडिएका सेवाहरू'), ENT_QUOTES, 'UTF-8') ?></span>
+      <span class="dp-eyebrow"><?= htmlspecialchars(dp_t('ONE PLATFORM · SEVEN CONNECTED SERVICES', 'एउटै प्लेटफर्म · सात जोडिएका सेवाहरू'), ENT_QUOTES, 'UTF-8') ?></span>
       <h2><?= htmlspecialchars(dp_t('Digital safety, all in one place.', 'डिजिटल सुरक्षा, एउटै ठाउँमा।'), ENT_QUOTES, 'UTF-8') ?></h2>
     </div>
     <p><?= htmlspecialchars(dp_t('Detect. Prevent. Report. Educate.', 'पहिचान। रोकथाम। रिपोर्ट। शिक्षा।'), ENT_QUOTES, 'UTF-8') ?></p>
@@ -126,7 +133,7 @@ $serviceModules = [
     <?php foreach ($serviceModules as $module): ?>
       <?php $isComingSoon = !empty($module['coming_soon']); ?>
       <?php if (!$isComingSoon): ?>
-        <a class="dp-service-card dp-scroll-reveal" href="<?= htmlspecialchars($module['href'] . '?lang=' . $lang, ENT_QUOTES, 'UTF-8') ?>">
+        <a class="dp-service-card dp-scroll-reveal" href="<?= htmlspecialchars($module['href'] . '?lang=' . $lang . ($module['anchor'] ?? ''), ENT_QUOTES, 'UTF-8') ?>">
       <?php else: ?>
         <article class="dp-service-card is-coming-soon dp-scroll-reveal" aria-label="<?= htmlspecialchars($module['title'] . ', ' . dp_t('coming soon', 'चाँडै आउँदैछ'), ENT_QUOTES, 'UTF-8') ?>">
       <?php endif; ?>
