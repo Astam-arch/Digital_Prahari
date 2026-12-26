@@ -166,10 +166,10 @@
     });
     const result = await readApiJson(response);
     const onlineStatuses = [
-      'reachable', 'dns_error', 'dns_unresolved', 'no_public_address', 'tls_invalid',
+      'reachable', 'dns_error', 'dns_unresolved', 'no_public_address', 'tls_unverified',
       'https_unreachable', 'unsupported_hostname', 'ip_address', 'unavailable', 'check_limit',
     ];
-    if (!result || !['HIGH', 'MEDIUM', 'LOW', 'NONE'].includes(result.level)
+    if (!result || !['HIGH', 'MEDIUM', 'LOW', 'NONE', 'UNVERIFIED'].includes(result.level)
       || !Number.isFinite(result.score) || !Array.isArray(result.flags) || !Array.isArray(result.domains)
       || !Array.isArray(result.risk_factors)
       || result.domains.some((domain) => !domain || typeof domain.host !== 'string'
@@ -245,10 +245,15 @@
     } else {
       const explanation = document.createElement('p');
       explanation.className = 'dp-analysis-explanation';
-      explanation.textContent = copy(
-        'No common warning signs were detected. This does not prove the message is safe.',
-        'सामान्य चेतावनी सङ्केत भेटिएनन्। यसको अर्थ सन्देश सुरक्षित छ भन्ने प्रमाण होइन।'
-      );
+      explanation.textContent = level === 'UNVERIFIED'
+        ? copy(
+          'No pattern warnings were found, but the website could not be verified online. Do not assume it is safe.',
+          'ढाँचा-आधारित चेतावनी भेटिएन, तर वेबसाइट अनलाइन प्रमाणीकरण भएन। यसलाई सुरक्षित नमान्नुहोस्।'
+        )
+        : copy(
+          'No common warning signs were detected. This does not prove the message is safe.',
+          'सामान्य चेतावनी सङ्केत भेटिएनन्। यसको अर्थ सन्देश सुरक्षित छ भन्ने प्रमाण होइन।'
+        );
       container.append(explanation);
     }
     if (result.advice) {
@@ -278,27 +283,36 @@
       }
       domains.forEach((domain) => {
         const check = domain.online_check;
-        const isReachable = check.status === 'reachable';
-        const isWarning = ['dns_unresolved', 'no_public_address', 'tls_invalid', 'https_unreachable'].includes(check.status);
+        const isHttpLink = domain.scheme === 'http';
+        const isOtherScheme = !['https', 'http', 'unspecified'].includes(domain.scheme);
+        const isReachable = check.status === 'reachable' && domain.scheme === 'https';
+        const isWarning = isHttpLink || isOtherScheme
+          || ['dns_unresolved', 'no_public_address', 'tls_unverified', 'https_unreachable'].includes(check.status);
         const row = document.createElement('div');
         row.className = `dp-domain-row ${isReachable ? 'dp-domain-online' : isWarning ? 'dp-domain-warning' : 'dp-domain-unknown'}`;
         const icon = document.createElement('span');
-        icon.textContent = isReachable ? '✓' : isWarning ? '!' : '·';
+        icon.textContent = isReachable ? '✓' : isWarning ? '!' : '?';
         const details = document.createElement('div');
         const title = document.createElement('strong');
         const statusMessages = {
-          reachable: copy('HTTPS endpoint is reachable; certificate is valid', 'HTTPS पहुँचयोग्य छ; प्रमाणपत्र मान्य छ'),
-          dns_error: copy('DNS lookup failed; the result is inconclusive', 'DNS खोजी असफल भयो; नतिजा अनिश्चित छ'),
-          dns_unresolved: copy('No DNS records were found for this hostname', 'यो होस्टनामका DNS रेकर्ड भेटिएनन्'),
-          no_public_address: copy('No public IP address found; connection was blocked', 'सार्वजनिक IP भेटिएन; जडान रोकियो'),
-          tls_invalid: copy('HTTPS certificate could not be validated', 'HTTPS प्रमाणपत्र प्रमाणीकरण गर्न सकिएन'),
-          https_unreachable: copy('Public DNS found, but HTTPS did not respond', 'सार्वजनिक DNS भेटियो तर HTTPS ले प्रतिक्रिया दिएन'),
-          unsupported_hostname: copy('Online check is unavailable for this hostname format', 'यो होस्टनाम ढाँचाका लागि अनलाइन जाँच उपलब्ध छैन'),
-          ip_address: copy('Raw IP address was not probed online', 'कच्चा IP ठेगाना अनलाइन जाँचिएन'),
-          unavailable: copy('Online checking is unavailable on this server', 'यो सर्भरमा अनलाइन जाँच उपलब्ध छैन'),
-          check_limit: copy('Not checked: per-message online check limit reached', 'जाँचिएन: प्रति सन्देश अनलाइन जाँच सीमा पुग्यो'),
+          reachable: copy('HTTPS endpoint is reachable; TLS certificate is valid', 'HTTPS पहुँचयोग्य छ; TLS प्रमाणपत्र मान्य छ'),
+          dns_error: copy('DNS lookup failed; HTTPS certificate was not checked. Security is unverified.', 'DNS खोजी असफल भयो; HTTPS प्रमाणपत्र जाँचिएन। सुरक्षा प्रमाणीकरण भएन।'),
+          dns_unresolved: copy('No DNS records found; no HTTPS certificate could be checked.', 'DNS रेकर्ड भेटिएन; HTTPS प्रमाणपत्र जाँच्न सकिएन।'),
+          no_public_address: copy('No public IP found; connection was blocked and security is unverified.', 'सार्वजनिक IP भेटिएन; जडान रोकियो र सुरक्षा प्रमाणीकरण भएन।'),
+          tls_unverified: copy('WARNING: TLS handshake or certificate validation failed; do not trust this connection.', 'चेतावनी: TLS जडान वा प्रमाणपत्र प्रमाणीकरण असफल भयो; यो जडानमा विश्वास नगर्नुहोस्।'),
+          https_unreachable: copy('HTTPS did not respond; no certificate was verified. Security is unverified.', 'HTTPS ले प्रतिक्रिया दिएन; प्रमाणपत्र प्रमाणीकरण भएन। सुरक्षा प्रमाणीकरण भएन।'),
+          unsupported_hostname: copy('Certificate was not checked for this hostname format; security is unverified.', 'यो होस्टनाम ढाँचाको प्रमाणपत्र जाँचिएन; सुरक्षा प्रमाणीकरण भएन।'),
+          ip_address: copy('Raw IP address was not checked for a certificate; security is unverified.', 'कच्चा IP ठेगानाको प्रमाणपत्र जाँचिएन; सुरक्षा प्रमाणीकरण भएन।'),
+          unavailable: copy('Online check unavailable; certificate security is unverified.', 'अनलाइन जाँच उपलब्ध छैन; प्रमाणपत्र सुरक्षा प्रमाणीकरण भएन।'),
+          check_limit: copy('Not checked: per-message limit reached; security is unverified.', 'जाँचिएन: प्रति सन्देश सीमा पुग्यो; सुरक्षा प्रमाणीकरण भएन।'),
         };
-        title.textContent = statusMessages[check.status];
+        title.textContent = isHttpLink
+          ? copy('NOT SECURE: this link uses unencrypted HTTP', 'सुरक्षित छैन: यो लिङ्कले इन्क्रिप्ट नगरिएको HTTP प्रयोग गर्छ')
+          : isOtherScheme
+          ? copy(`WARNING: this link uses ${domain.scheme}, not HTTPS`, `चेतावनी: यो लिङ्कले HTTPS होइन ${domain.scheme} प्रयोग गर्छ`)
+          : domain.scheme === 'unspecified' && check.status === 'reachable'
+          ? copy('HTTPS works, but the message did not specify HTTPS', 'HTTPS चलेको छ तर सन्देशमा HTTPS उल्लेख छैन')
+          : statusMessages[check.status];
         const host = document.createElement('small');
         host.className = 'dp-domain-host';
         host.textContent = domain.host;
@@ -313,11 +327,18 @@
           ? copy('scheme not shown', 'ठेगाना योजना देखाइएको छैन')
           : domain.scheme;
         const ending = domain.suffix || domain.tld || copy('not applicable', 'लागू हुँदैन');
-        const responseCode = check.http_status === null ? '' : `HTTP ${check.http_status}`;
+        const responseCode = check.http_status === null ? '' : `${copy('HTTPS response', 'HTTPS प्रतिक्रिया')}: HTTP ${check.http_status}`;
         metadata.textContent = [responseCode, `${copy('Ending', 'डोमेन अन्त्य')}: ${ending}`, `${domain.tld_type}${country}`, scheme]
           .filter(Boolean)
           .join(' · ');
-        details.append(title, host, metadata);
+        details.append(title, host);
+        if (isHttpLink || isOtherScheme) {
+          const httpsStatus = document.createElement('small');
+          httpsStatus.className = 'dp-domain-meta';
+          httpsStatus.textContent = `${copy('HTTPS check', 'HTTPS जाँच')}: ${statusMessages[check.status]}`;
+          details.append(httpsStatus);
+        }
+        details.append(metadata);
         row.append(icon, details);
         domainsOutput.append(row);
       });

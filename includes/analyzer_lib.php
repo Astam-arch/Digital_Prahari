@@ -36,7 +36,7 @@ function check_domain_online_status(string $host): array
         return ['status' => 'no_public_address', 'http_status' => null];
     }
 
-    $tlsValidationFailed = false;
+    $tlsVerificationFailed = false;
     foreach ($publicAddresses as $address) {
         $curl = curl_init('https://' . $host . '/');
         if ($curl === false) {
@@ -71,13 +71,13 @@ function check_domain_online_status(string $host): array
         if ($response !== false && $httpStatus >= 100) {
             return ['status' => 'reachable', 'http_status' => $httpStatus];
         }
-        if (in_array($errorCode, [CURLE_PEER_FAILED_VERIFICATION, CURLE_SSL_CERTPROBLEM], true)) {
-            $tlsValidationFailed = true;
+        if (in_array($errorCode, [CURLE_SSL_CONNECT_ERROR, CURLE_SSL_PEER_CERTIFICATE, CURLE_SSL_CERTPROBLEM], true)) {
+            $tlsVerificationFailed = true;
         }
     }
 
     return [
-        'status' => $tlsValidationFailed ? 'tls_invalid' : 'https_unreachable',
+        'status' => $tlsVerificationFailed ? 'tls_unverified' : 'https_unreachable',
         'http_status' => null,
     ];
 }
@@ -155,6 +155,7 @@ function analyze_scam_input(string $text, string $lang = 'en'): array
             'urgency' => 'Urgency, threat, or reward pressure',
             'call' => 'Unsolicited call or remote-access cue',
             'http' => 'Link explicitly uses HTTP, which does not encrypt the connection',
+            'certificate' => 'HTTPS TLS certificate could not be verified; do not trust this connection',
             'other_scheme' => 'Link uses an unusual address scheme',
             'ip' => 'Link uses a raw IP address instead of a recognizable domain',
             'idn' => 'Internationalized or punycode hostname may hide look-alike characters',
@@ -165,6 +166,7 @@ function analyze_scam_input(string $text, string $lang = 'en'): array
             'urgency' => 'हतार, धम्की वा पुरस्कारको दबाब',
             'call' => 'अनपेक्षित कल वा रिमोट पहुँचको सङ्केत',
             'http' => 'लिङ्कमा HTTP छ, जसले जडान इन्क्रिप्ट गर्दैन',
+            'certificate' => 'HTTPS TLS प्रमाणपत्र प्रमाणीकरण भएन; यो जडानमा विश्वास नगर्नुहोस्',
             'other_scheme' => 'लिङ्कमा असामान्य ठेगाना योजना छ',
             'ip' => 'लिङ्कले परिचित डोमेनको सट्टा सीधै IP ठेगाना प्रयोग गर्छ',
             'idn' => 'अन्तर्राष्ट्रियकृत वा punycode होस्टनामले उस्तै देखिने अक्षर लुकाउन सक्छ',
@@ -177,6 +179,8 @@ function analyze_scam_input(string $text, string $lang = 'en'): array
     $hasOtherScheme = false;
     $hasIpAddress = false;
     $hasInternationalizedDomain = false;
+    $hasUnverifiedCertificate = false;
+    $hasUnverifiedOnlineStatus = false;
     $lowerText = function_exists('mb_strtolower') ? mb_strtolower($text, 'UTF-8') : strtolower($text);
 
     $otpGuard = preg_match('/\b(?:otp|mpin|pin|cvv|password|passcode|verification code|one.time password|kyc)\b|ओटिपी|पासवर्ड|पिन/u', $lowerText) === 1;
@@ -225,6 +229,13 @@ function analyze_scam_input(string $text, string $lang = 'en'): array
                 ? check_domain_online_status($host)
                 : ['status' => 'check_limit', 'http_status' => null];
         }
+        if ($onlineChecksByHost[$host]['status'] === 'tls_unverified') {
+            $hasUnverifiedCertificate = true;
+            $flags[] = $messages['certificate'] . ' (' . $host . ')';
+        }
+        if ($onlineChecksByHost[$host]['status'] !== 'reachable') {
+            $hasUnverifiedOnlineStatus = true;
+        }
         $domains[] = [
             'host' => $host,
             'secure' => $isSecure,
@@ -261,6 +272,7 @@ function analyze_scam_input(string $text, string $lang = 'en'): array
         ['label' => $messages['urgency'], 'points' => 20, 'detected' => $urgencyGuard],
         ['label' => $messages['call'], 'points' => 15, 'detected' => $callGuard],
         ['label' => $messages['http'], 'points' => 20, 'detected' => $hasHttpLink],
+        ['label' => $messages['certificate'], 'points' => 25, 'detected' => $hasUnverifiedCertificate],
         ['label' => $messages['other_scheme'], 'points' => 20, 'detected' => $hasOtherScheme],
         ['label' => $messages['ip'], 'points' => 25, 'detected' => $hasIpAddress],
         ['label' => $messages['idn'], 'points' => 25, 'detected' => $hasInternationalizedDomain],
@@ -279,7 +291,9 @@ function analyze_scam_input(string $text, string $lang = 'en'): array
         }
     }
     $score = min(100, $score);
-    $level = $score === 0 ? 'NONE' : ($score >= 60 ? 'HIGH' : ($score >= 25 ? 'MEDIUM' : 'LOW'));
+    $level = $score === 0
+        ? ($hasUnverifiedOnlineStatus ? 'UNVERIFIED' : 'NONE')
+        : ($score >= 60 ? 'HIGH' : ($score >= 25 ? 'MEDIUM' : 'LOW'));
 
     return [
         'score' => $score,

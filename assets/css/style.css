@@ -139,7 +139,7 @@ input[type="file"].dp-sr-only { width: 1px; min-height: 0; padding: 0; border: 0
 .dp-domain-reference, .dp-domain-match { border-color: rgba(75, 181, 255, .25); color: #83cfff; background: rgba(75, 181, 255, .07); }
 .dp-domain-online { border-color: rgba(65, 200, 150, .3); color: #7be0bd; background: rgba(65, 200, 150, .07); }
 .dp-domain-warning { border-color: rgba(255, 101, 117, .27); color: #ff929e; background: rgba(255, 101, 117, .08); }
-.dp-domain-unknown { border-color: rgba(170, 187, 208, .25); color: #bec9d8; background: rgba(170, 187, 208, .05); }
+.dp-domain-unknown { border-color: rgba(246, 184, 74, .28); color: #f2c879; background: rgba(246, 184, 74, .06); }
 .dp-domain-note { margin: 10px 0 0; color: var(--muted); font-size: 10px; line-height: 1.55; }
 .dp-alert { margin: 15px 0 0; padding: 13px 14px; border: 1px solid; border-radius: 10px; font-size: 12px; }
 .dp-alert strong { display: block; margin-bottom: 4px; }
