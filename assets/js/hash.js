@@ -1,2 +1,12 @@
-﻿async function sha256File(file) { const buf = await file.arrayBuffer(); const d = await crypto.subtle.digest('SHA-256', buf); return [...new Uint8Array(d)].map(b => b.toString(16).padStart(2, '0')).join(''); }
+window.sha256File = async function sha256File(file) {
+  if (!window.crypto || !window.crypto.subtle) {
+    throw new Error('SHA-256 is unavailable in this browser context. Open the app on localhost or HTTPS.');
+  }
+  if (!file || typeof file.arrayBuffer !== 'function') {
+    throw new Error('A readable file is required.');
+  }
 
+  const contents = await file.arrayBuffer();
+  const digest = await window.crypto.subtle.digest('SHA-256', contents);
+  return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('');
+};
