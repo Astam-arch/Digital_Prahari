@@ -9,6 +9,7 @@ if (session_status() === PHP_SESSION_NONE) {
 $config = require __DIR__ . '/../config/app.php';
 $appName = (string) ($config['app_name'] ?? 'Digital Prahari');
 $styleVersion = (string) filemtime(__DIR__ . '/../assets/css/style.css');
+$scriptVersion = (string) filemtime(__DIR__ . '/../assets/js/app.js');
 $pageTitle = isset($pageTitle) && is_string($pageTitle) && $pageTitle !== ''
     ? $pageTitle
     : $appName . ' — Digital Safety';
@@ -16,10 +17,6 @@ $pageTitle = isset($pageTitle) && is_string($pageTitle) && $pageTitle !== ''
 $langParam = $_GET['lang'] ?? ($_SESSION['lang'] ?? 'en');
 $lang = in_array($langParam, ['en', 'np'], true) ? $langParam : 'en';
 $_SESSION['lang'] = $lang;
-$nextLang = $lang === 'en' ? 'np' : 'en';
-$queryParams = $_GET;
-$queryParams['lang'] = $nextLang;
-$langSwitchUrl = '?' . http_build_query($queryParams);
 $currentScript = basename((string) ($_SERVER['PHP_SELF'] ?? 'index.php'));
 $isLoggedIn = !empty($_SESSION['admin_logged_in']);
 
@@ -31,8 +28,6 @@ $navCopy = [
         'report' => 'Report Help',
         'media' => 'Media Check',
         'quiz' => 'Safety Quiz',
-        'switch' => 'नेपाली',
-        'login' => 'Admin Login',
         'logout' => 'Log out',
     ],
     'np' => [
@@ -42,8 +37,6 @@ $navCopy = [
         'report' => 'रिपोर्ट प्याक',
         'media' => 'मिडिया जाँच',
         'quiz' => 'सुरक्षा क्विज',
-        'switch' => 'English',
-        'login' => 'एडमिन लगइन',
         'logout' => 'लगआउट',
     ],
 ][$lang];
@@ -68,7 +61,7 @@ $navItems = [
   <link rel="stylesheet" href="assets/css/style.css?v=<?= htmlspecialchars($styleVersion, ENT_QUOTES, 'UTF-8') ?>">
   <link rel="icon" href="assets/images/digital-prahari-mark.png" type="image/png">
   <script src="assets/js/hash.js" defer></script>
-  <script src="assets/js/app.js" defer></script>
+  <script src="assets/js/app.js?v=<?= htmlspecialchars($scriptVersion, ENT_QUOTES, 'UTF-8') ?>" defer></script>
 </head><body><header class="dp-header">
   <div class="dp-container dp-header-inner">
     <a class="dp-brand" href="index.php?lang=<?= htmlspecialchars($lang, ENT_QUOTES, 'UTF-8') ?>" aria-label="Digital Prahari home">
@@ -86,15 +79,12 @@ $navItems = [
           <span class="dp-nav-label"><?= htmlspecialchars($item['label'], ENT_QUOTES, 'UTF-8') ?></span>
         </a>
       <?php endforeach; ?>
-      <a class="dp-nav-lang" href="<?= htmlspecialchars($langSwitchUrl, ENT_QUOTES, 'UTF-8') ?>" lang="<?= $lang === 'np' ? 'en' : 'ne' ?>"><?= htmlspecialchars($navCopy['switch'], ENT_QUOTES, 'UTF-8') ?></a>
       <?php if ($isLoggedIn): ?>
         <form class="dp-nav-logout" action="logout.php" method="post">
           <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(csrf_token(), ENT_QUOTES, 'UTF-8') ?>">
           <input type="hidden" name="lang" value="<?= htmlspecialchars($lang, ENT_QUOTES, 'UTF-8') ?>">
           <button class="dp-nav-login" type="submit"><?= htmlspecialchars($navCopy['logout'], ENT_QUOTES, 'UTF-8') ?></button>
         </form>
-      <?php else: ?>
-        <a class="dp-nav-login" href="login.php?lang=<?= htmlspecialchars($lang, ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($navCopy['login'], ENT_QUOTES, 'UTF-8') ?></a>
       <?php endif; ?>
     </nav>
   </div>

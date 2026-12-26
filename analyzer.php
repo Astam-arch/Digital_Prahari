@@ -23,7 +23,7 @@ require __DIR__ . '/includes/header.php';
           <button class="dp-text-button" type="button" id="loadScamSample"><?= htmlspecialchars(dp_t('Load Nepal sample', 'नेपालको नमुना'), ENT_QUOTES, 'UTF-8') ?></button>
         </div>
         <label for="officialDomain"><?= htmlspecialchars(dp_t('Official website to compare', 'तुलना गर्ने आधिकारिक वेबसाइट'), ENT_QUOTES, 'UTF-8') ?></label>
-        <input id="officialDomain" type="text" value="esewa.com.np" maxlength="253" autocomplete="url">
+        <input id="officialDomain" type="text" value="<?= htmlspecialchars((string) ($config['default_official_domain'] ?? 'esewa.com.np'), ENT_QUOTES, 'UTF-8') ?>" maxlength="253" autocomplete="url">
         <button class="dp-btn dp-btn-primary dp-btn-wide" type="button" id="analyzeMessage"><?= htmlspecialchars(dp_t('Analyze risk signals', 'जोखिम संकेत विश्लेषण गर्नुहोस्'), ENT_QUOTES, 'UTF-8') ?></button>
         <p class="dp-muted dp-small" id="analysisStatus" aria-live="polite"></p>
       </div>

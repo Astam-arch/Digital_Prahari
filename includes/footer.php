@@ -1,4 +1,3 @@
-﻿
 <footer class="dp-footer">
   <div class="dp-container dp-footer-inner">
     <span>Digital Prahari <span aria-hidden="true">·</span> Godawari Hacks, Itahari</span>

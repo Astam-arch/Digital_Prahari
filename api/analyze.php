@@ -32,7 +32,23 @@ if ($text === '' || strlen($text) > 12000) {
 
 $officialDomain = isset($payload['official_domain']) && is_string($payload['official_domain'])
     ? $payload['official_domain']
-    : 'esewa.com.np';
+    : null;
+if (array_key_exists('official_domain', $payload) && !is_string($payload['official_domain'])) {
+    http_response_code(422);
+    echo json_encode(['error' => 'The official website must be a domain string.']);
+    exit;
+}
+$lang = ($payload['lang'] ?? 'en') === 'np' ? 'np' : 'en';
 
 require_once __DIR__ . '/../includes/analyzer_lib.php';
-echo json_encode(analyze_scam_input($text, $officialDomain), JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
+$config = require __DIR__ . '/../config/app.php';
+$defaultOfficialDomain = (string) ($config['default_official_domain'] ?? 'esewa.com.np');
+try {
+    echo json_encode(
+        analyze_scam_input($text, $officialDomain ?? $defaultOfficialDomain, $lang),
+        JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE
+    );
+} catch (InvalidArgumentException $error) {
+    http_response_code(422);
+    echo json_encode(['error' => $error->getMessage()], JSON_UNESCAPED_UNICODE);
+}

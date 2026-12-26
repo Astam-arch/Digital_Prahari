@@ -11,6 +11,7 @@
     });
   }
 
+
   const escapeDomainInput = (value) => {
     let candidate = value.trim();
     if (!candidate) return '';
@@ -20,6 +21,53 @@
     } catch {
       return '';
     }
+  };
+
+  const readApiJson = async (response) => {
+    let data;
+    try {
+      data = await response.json();
+    } catch {
+      throw new Error(copy('The server returned an invalid JSON response.', 'सर्भरले अमान्य JSON प्रतिक्रिया दियो।'));
+    }
+    if (!response.ok) {
+      throw new Error(typeof data?.error === 'string' ? data.error : `${copy('Request failed', 'अनुरोध असफल भयो')} (${response.status}).`);
+    }
+    return data;
+  };
+
+  const loadScamSample = async () => {
+    const response = await fetch('api/samples.php', {
+      headers: { 'Accept': 'application/json' },
+      credentials: 'same-origin',
+    });
+    const samples = await readApiJson(response);
+    const sample = Array.isArray(samples)
+      ? samples.find((item) => item && typeof item.text === 'string' && item.text.trim() !== '')
+      : null;
+    if (!sample) {
+      throw new Error(copy('No valid sample is available.', 'मान्य नमुना उपलब्ध छैन।'));
+    }
+    return sample.text;
+  };
+
+  const requestScamAnalysis = async (text, officialDomain) => {
+    const response = await fetch('api/analyze.php', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+      body: JSON.stringify({
+        text,
+        official_domain: officialDomain,
+        lang: isNepali ? 'np' : 'en',
+      }),
+      credentials: 'same-origin',
+    });
+    const result = await readApiJson(response);
+    if (!result || !['HIGH', 'MEDIUM', 'LOW'].includes(result.level)
+      || !Number.isFinite(result.score) || !Array.isArray(result.flags) || !Array.isArray(result.domains)) {
+      throw new Error(copy('The analysis response was invalid.', 'विश्लेषणको प्रतिक्रिया अमान्य छ।'));
+    }
+    return result;
   };
 
   const renderRisk = (container, result) => {
@@ -86,7 +134,7 @@
       });
     };
 
-    analyzeButton.addEventListener('click', async () => {
+    const runAnalysis = async () => {
       const text = analyzerInput.value.trim();
       if (!text) {
         status.textContent = copy('Paste a message or URL before analyzing.', 'विश्लेषण गर्नुअघि सन्देश वा URL राख्नुहोस्।');
@@ -100,31 +148,37 @@
         return;
       }
       analyzeButton.disabled = true;
+      if (sampleButton) sampleButton.disabled = true;
       status.textContent = copy('Checking warning signs…', 'चेतावनी संकेत जाँच हुँदैछ…');
       try {
-        const response = await fetch('api/analyze.php', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-          body: JSON.stringify({ text, official_domain: officialDomain }),
-          credentials: 'same-origin',
-        });
-        const data = await response.json();
-        if (!response.ok) throw new Error(typeof data.error === 'string' ? data.error : `Request failed (${response.status}).`);
-        renderRisk(output, { level: data.level, score: data.score, flags: data.flags, advice: data.advice });
-        showDomains(Array.isArray(data.domains) ? data.domains : [], officialDomain);
+        const data = await requestScamAnalysis(text, officialDomain);
+        renderRisk(output, data);
+        showDomains(data.domains, officialDomain);
         status.textContent = copy('Analysis complete. Treat these as warning signals, not a verdict.', 'विश्लेषण पूरा भयो। यी चेतावनी सङ्केत हुन्, अन्तिम निर्णय होइनन्।');
       } catch (error) {
         status.textContent = `${copy('Analysis could not be completed: ', 'विश्लेषण पूरा हुन सकेन: ')}${error.message}`;
       } finally {
         analyzeButton.disabled = false;
+        if (sampleButton) sampleButton.disabled = false;
+      }
+    };
+
+    const sampleButton = document.getElementById('loadScamSample');
+    sampleButton?.addEventListener('click', async () => {
+      sampleButton.disabled = true;
+      status.textContent = copy('Loading sample…', 'नमुना लोड हुँदैछ…');
+      try {
+        analyzerInput.value = await loadScamSample();
+        await runAnalysis();
+      } catch (error) {
+        status.textContent = `${copy('Sample could not be loaded: ', 'नमुना लोड गर्न सकिएन: ')}${error.message}`;
+      } finally {
+        sampleButton.disabled = false;
+        analyzeButton.disabled = false;
       }
     });
 
-    const sampleButton = document.getElementById('loadScamSample');
-    sampleButton?.addEventListener('click', () => {
-      analyzerInput.value = 'ALERT: Your eSewa KYC will be frozen in 2 hours. Verify MPIN & OTP at https://esewa-verify-np.xyz/login or call support immediately.';
-      analyzeButton.click();
-    });
+    analyzeButton.addEventListener('click', runAnalysis);
 
     const slipFile = document.getElementById('slipFile');
     const slipResult = document.getElementById('slipFileResult');
@@ -230,28 +284,32 @@
     reportForm.addEventListener('submit', (event) => {
       event.preventDefault();
       const incidentDate = document.getElementById('incidentDate').value;
-      const incidentType = document.getElementById('incidentType').value;
+      const incidentTypeSelect = document.getElementById('incidentType');
+      const incidentType = incidentTypeSelect.selectedOptions[0]?.textContent.trim() || incidentTypeSelect.value;
       const narrative = document.getElementById('incidentNarrative').value.trim();
       const dateText = incidentDate ? new Date(incidentDate).toLocaleString(isNepali ? 'ne-NP' : 'en-NP') : copy('Not provided', 'उल्लेख गरिएको छैन');
       const evidenceText = fingerprints.length
         ? fingerprints.map((file) => `- ${file.name} (${formatBytes(file.size)})\n  SHA-256: ${file.hash}`).join('\n')
         : copy('No evidence file fingerprint supplied.', 'प्रमाण फाइलको फिङ्गरप्रिन्ट दिइएको छैन।');
       output.value = [
-        'NEPAL POLICE CYBER BUREAU — INCIDENT SUMMARY (DRAFT)',
-        'Digital Prahari is a private evidence organizer; this draft is not an official filing.',
+        copy('NEPAL POLICE CYBER BUREAU — INCIDENT SUMMARY (DRAFT)', 'नेपाल प्रहरी साइबर ब्युरो — घटनाको विवरण (मस्यौदा)'),
+        copy('Prepared on this device; this is not an official complaint.', 'यो मस्यौदा यस उपकरणमा तयार गरिएको हो; यो आधिकारिक उजुरी होइन।'),
         '',
-        `Approximate incident date/time: ${dateText}`,
-        `Incident type: ${incidentType}`,
+        `${copy('Approximate date and time', 'घटनाको अनुमानित मिति र समय')}: ${dateText}`,
+        `${copy('Incident type', 'घटनाको प्रकार')}: ${incidentType}`,
         '',
-        'Summary provided by the reporting person:',
+        copy('What happened', 'के भयो'),
         narrative || copy('No narrative supplied.', 'घटनाको विवरण दिइएको छैन।'),
         '',
-        'Evidence fingerprints (files remain on this device):',
+        copy('Evidence fingerprints (files remain on this device)', 'प्रमाण फाइलका फिङ्गरप्रिन्ट (फाइल यस उपकरणमै रहन्छन्)'),
         evidenceText,
         '',
-        'Please contact the Nepal Police Cyber Bureau using its official channels to confirm current submission procedures.',
-        'Do not include passwords, OTPs, MPINs, or full payment card details.',
-        `Draft generated locally: ${new Date().toLocaleString(isNepali ? 'ne-NP' : 'en-NP')}`,
+        copy(
+          'Keep original files unchanged. Contact the Cyber Bureau through its official channels to confirm how to submit a report.',
+          'मूल फाइल नबदल्नुहोस्। रिपोर्ट बुझाउने तरिका पुष्टि गर्न साइबर ब्युरोका आधिकारिक माध्यमबाट सम्पर्क गर्नुहोस्।'
+        ),
+        copy('Do not include passwords, OTPs, MPINs, or full payment card details.', 'पासवर्ड, OTP, MPIN वा पूरै भुक्तानी कार्ड विवरण समावेश नगर्नुहोस्।'),
+        `${copy('Draft created on this device', 'यस उपकरणमा मस्यौदा बनाइएको समय')}: ${new Date().toLocaleString(isNepali ? 'ne-NP' : 'en-NP')}`,
       ].join('\n');
       copyButton.disabled = false;
       downloadButton.disabled = false;
