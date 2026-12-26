@@ -110,13 +110,13 @@ $navItems = [
       <span class="dp-premium-action"><?= htmlspecialchars(dp_t('Locked', 'लक गरिएको'), ENT_QUOTES, 'UTF-8') ?></span>
     </article>
     <article class="dp-premium-feature is-locked is-unavailable" aria-disabled="true">
-        <span class="dp-premium-badge is-coming-soon"><?= htmlspecialchars(dp_t('COMING SOON', 'चाँडै आउँदैछ'), ENT_QUOTES, 'UTF-8') ?></span>
+      <span class="dp-premium-badge"><?= htmlspecialchars(dp_t('PREMIUM', 'प्रिमियम'), ENT_QUOTES, 'UTF-8') ?></span>
       <span class="dp-premium-feature-title">
         <svg class="dp-premium-lock" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"></rect><path d="M8 10V7a4 4 0 0 1 8 0v3"></path><path d="M12 14v3"></path></svg>
         <strong><?= htmlspecialchars(dp_t('Deepfake AI', 'डीपफेक एआई'), ENT_QUOTES, 'UTF-8') ?></strong>
       </span>
       <span class="dp-premium-description"><?= htmlspecialchars(dp_t('Deepfake detection is not available yet. Do not treat media preview or metadata as an authenticity check.', 'डीपफेक पहिचान अहिले उपलब्ध छैन। मिडिया पूर्वावलोकन वा मेटाडेटालाई वास्तविकता जाँच नमान्नुहोस्।'), ENT_QUOTES, 'UTF-8') ?></span>
-        <span class="dp-premium-action"><?= htmlspecialchars(dp_t('Not available yet', 'अहिले उपलब्ध छैन'), ENT_QUOTES, 'UTF-8') ?></span>
+        <span class="dp-premium-action"><?= htmlspecialchars(dp_t('Locked', 'लक गरिएको'), ENT_QUOTES, 'UTF-8') ?></span>
       </article>
     </div>
     <p class="dp-premium-note"><?= htmlspecialchars(dp_t('Premium features are locked. Payment and activation are not available yet.', 'प्रिमियम सुविधाहरू लक गरिएका छन्। भुक्तानी र सक्रियता अहिले उपलब्ध छैन।'), ENT_QUOTES, 'UTF-8') ?></p>
