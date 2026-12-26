@@ -146,6 +146,67 @@ function get_domain_suffix_details(string $host, string $lang = 'en'): array
     ];
 }
 
+function classify_social_platform_host(string $host): array
+{
+    $host = strtolower(rtrim($host, '.'));
+    $officialDomains = [
+        'WhatsApp' => ['whatsapp.com', 'whatsapp.net', 'wa.me'],
+        'Facebook' => ['facebook.com', 'fb.com', 'fb.me'],
+        'Instagram' => ['instagram.com', 'ig.me'],
+        'Snapchat' => ['snapchat.com', 'snap.com'],
+        'Messenger' => ['messenger.com', 'm.me'],
+        'TikTok' => ['tiktok.com'],
+        'Telegram' => ['telegram.org', 'telegram.me', 't.me'],
+        'Viber' => ['viber.com'],
+        'X' => ['x.com', 'twitter.com'],
+        'YouTube' => ['youtube.com', 'youtu.be'],
+        'LinkedIn' => ['linkedin.com'],
+        'Discord' => ['discord.com', 'discord.gg'],
+    ];
+
+    foreach ($officialDomains as $platform => $domains) {
+        foreach ($domains as $domain) {
+            if ($host === $domain || substr($host, -strlen($domain) - 1) === '.' . $domain) {
+                return [
+                    'name' => $platform,
+                    'is_official' => true,
+                    'is_lookalike' => false,
+                ];
+            }
+        }
+    }
+
+    $brandMarkers = [
+        'WhatsApp' => 'whatsapp',
+        'Facebook' => 'facebook',
+        'Instagram' => 'instagram',
+        'Snapchat' => 'snapchat',
+        'Messenger' => 'messenger',
+        'TikTok' => 'tiktok',
+        'Telegram' => 'telegram',
+        'Viber' => 'viber',
+        'X' => 'twitter',
+        'YouTube' => 'youtube',
+        'LinkedIn' => 'linkedin',
+        'Discord' => 'discord',
+    ];
+    foreach ($brandMarkers as $platform => $marker) {
+        if (strpos($host, $marker) !== false) {
+            return [
+                'name' => $platform,
+                'is_official' => false,
+                'is_lookalike' => true,
+            ];
+        }
+    }
+
+    return [
+        'name' => null,
+        'is_official' => false,
+        'is_lookalike' => false,
+    ];
+}
+
 function analyze_scam_input(string $text, string $lang = 'en'): array
 {
     $language = $lang === 'np' ? 'np' : 'en';
@@ -159,6 +220,7 @@ function analyze_scam_input(string $text, string $lang = 'en'): array
             'other_scheme' => 'Link uses an unusual address scheme',
             'ip' => 'Link uses a raw IP address instead of a recognizable domain',
             'idn' => 'Internationalized or punycode hostname may hide look-alike characters',
+            'platform_lookalike' => 'Social platform name appears in a hostname outside its known official domains; possible impersonation',
             'advice' => 'Never enter passwords or OTPs from a message link. Open the organization’s official app or type its known address yourself. HTTPS and familiar endings do not prove a site is genuine.',
         ],
         'np' => [
@@ -170,6 +232,7 @@ function analyze_scam_input(string $text, string $lang = 'en'): array
             'other_scheme' => 'लिङ्कमा असामान्य ठेगाना योजना छ',
             'ip' => 'लिङ्कले परिचित डोमेनको सट्टा सीधै IP ठेगाना प्रयोग गर्छ',
             'idn' => 'अन्तर्राष्ट्रियकृत वा punycode होस्टनामले उस्तै देखिने अक्षर लुकाउन सक्छ',
+            'platform_lookalike' => 'सामाजिक प्लेटफर्मको नाम त्यसको ज्ञात आधिकारिक डोमेनबाहिर देखिन्छ; प्रतिरूपण हुन सक्छ',
             'advice' => 'सन्देशको लिङ्कबाट पासवर्ड वा OTP नराख्नुहोस्। संस्थाको आधिकारिक एप खोल्नुहोस् वा आफूले चिनेको ठेगाना आफैँ टाइप गर्नुहोस्। HTTPS र परिचित डोमेन अन्त्यले साइट वास्तविक हो भन्ने प्रमाणित गर्दैन।',
         ],
     ][$language];
@@ -183,6 +246,7 @@ function analyze_scam_input(string $text, string $lang = 'en'): array
             'remote_impact' => 'If you install remote-access software or share your screen, another person may view or control the device and reach messages or payment apps.',
             'connection_impact' => 'An unencrypted link or unverified TLS connection may expose information you enter or connect you to an impostor.',
             'address_impact' => 'An unusual, IP-based, or lookalike address may disguise the destination and lead to a fake sign-in page or unsafe download.',
+            'platform_impact' => 'A social platform name appears in a hostname outside the platform’s known official domains. This may be an impersonation.',
             'verification_impact' => 'The online check could not confirm this host. It may be unreachable, restricted, or unsupported; its identity and safety remain unknown.',
             'no_signal_impact' => 'No specific threat was identified by these checks. New scams or messages without these patterns may still be harmful.',
             'pause_action' => 'Pause. Do not click further, reply, pay, install software, or share passwords, OTPs, or MPINs because of this message.',
@@ -192,6 +256,7 @@ function analyze_scam_input(string $text, string $lang = 'en'): array
             'remote_action' => 'If you installed a remote-access app or shared your screen, disconnect that device from the internet. Use another trusted device to contact your provider and secure accounts before removing the app.',
             'connection_action' => 'Close the link. Do not enter login or payment details over HTTP or an HTTPS connection whose certificate could not be verified.',
             'address_action' => 'Do not download files or install apps from this message. Check the address carefully in the official app or a trusted bookmark.',
+            'platform_action' => 'Do not sign in through this link. Open the social platform’s official app or type its known address yourself; verify the exact hostname.',
             'unknown_action' => 'Because the online check could not verify the site, do not enter information or pay until you confirm it independently. A failed check alone does not prove fraud.',
             'loss_action' => 'If money has already moved, contact your bank or wallet provider immediately to request a block or recall. Save the message, sender details, time, URL, and transaction ID, then report the incident to the Nepal Police Cyber Bureau.',
             'general_action' => 'Never share a one-time code, password, or MPIN with a caller or message sender.',
@@ -204,6 +269,7 @@ function analyze_scam_input(string $text, string $lang = 'en'): array
             'remote_impact' => 'रिमोट पहुँच एप स्थापना वा स्क्रिन सेयर गर्दा अर्को व्यक्तिले उपकरण हेर्न वा नियन्त्रण गर्न र सन्देश वा भुक्तानी एपमा पुग्न सक्छ।',
             'connection_impact' => 'इन्क्रिप्ट नगरिएको लिङ्क वा प्रमाणीकरण नभएको TLS जडानले तपाईंले लेखेको विवरण खुलाउन वा नक्कली साइटमा पुर्‍याउन सक्छ।',
             'address_impact' => 'असामान्य, IP-आधारित वा उस्तै देखिने ठेगानाले गन्तव्य लुकाई नक्कली लगइन पृष्ठ वा असुरक्षित डाउनलोडमा पुर्‍याउन सक्छ।',
+            'platform_impact' => 'सामाजिक प्लेटफर्मको नाम त्यसका ज्ञात आधिकारिक डोमेनबाहिरको होस्टनाममा देखिन्छ। यो प्रतिरूपण हुन सक्छ।',
             'verification_impact' => 'अनलाइन जाँचले यो होस्ट पुष्टि गर्न सकेन। यो पहुँचबाहिर, अवरुद्ध वा असमर्थित हुन सक्छ; यसको पहिचान र सुरक्षा अज्ञात छन्।',
             'no_signal_impact' => 'यी जाँचले खास खतरा सङ्केत भेटेनन्। नयाँ ठगी वा यी ढाँचा नदेखाउने सन्देश पनि हानिकारक हुन सक्छन्।',
             'pause_action' => 'रोक्नुहोस्। यो सन्देशका कारण थप क्लिक, जवाफ, भुक्तानी, सफ्टवेयर स्थापना वा पासवर्ड, OTP, MPIN नदिनुहोस्।',
@@ -213,6 +279,7 @@ function analyze_scam_input(string $text, string $lang = 'en'): array
             'remote_action' => 'रिमोट पहुँच एप स्थापना वा स्क्रिन सेयर गरिसक्नुभएको भए उपकरणलाई इन्टरनेटबाट विच्छेद गर्नुहोस्। अर्को विश्वासिलो उपकरणबाट प्रदायकलाई सम्पर्क गरी खाता सुरक्षित गरेपछि मात्र एप हटाउनुहोस्।',
             'connection_action' => 'लिङ्क बन्द गर्नुहोस्। HTTP वा प्रमाणपत्र प्रमाणीकरण नभएको HTTPS जडानमा लगइन वा भुक्तानी विवरण नलेख्नुहोस्।',
             'address_action' => 'यो सन्देशबाट फाइल डाउनलोड वा एप स्थापना नगर्नुहोस्। आधिकारिक एप वा विश्वासिलो बुकमार्कमा ठेगाना जाँच्नुहोस्।',
+            'platform_action' => 'यो लिङ्कबाट लगइन नगर्नुहोस्। सामाजिक प्लेटफर्मको आधिकारिक एप खोल्नुहोस् वा चिनेको ठेगाना आफैँ टाइप गर्नुहोस्; होस्टनाम जाँच्नुहोस्।',
             'unknown_action' => 'अनलाइन जाँचले साइट पुष्टि गर्न सकेन, त्यसैले स्वतन्त्र रूपमा पुष्टि नगरेसम्म विवरण नदिनुहोस् वा भुक्तानी नगर्नुहोस्। जाँच असफल हुनु मात्र ठगीको प्रमाण होइन।',
             'loss_action' => 'पैसा गइसकेको भए रकम रोक्न वा फिर्ता माग्न बैंक वा वालेट प्रदायकलाई तुरुन्त सम्पर्क गर्नुहोस्। सन्देश, पठाउने व्यक्तिको विवरण, समय, URL र कारोबार ID सुरक्षित राखी नेपाल प्रहरी साइबर ब्युरोलाई रिपोर्ट गर्नुहोस्।',
             'general_action' => 'फोन वा सन्देश पठाउने व्यक्तिलाई एकपटक प्रयोग हुने कोड, पासवर्ड वा MPIN नदिनुहोस्।',
@@ -226,6 +293,7 @@ function analyze_scam_input(string $text, string $lang = 'en'): array
     $hasInternationalizedDomain = false;
     $hasUnverifiedCertificate = false;
     $hasUnverifiedOnlineStatus = false;
+    $hasPlatformLookalike = false;
     $remoteAccessGuard = false;
     $lowerText = function_exists('mb_strtolower') ? mb_strtolower($text, 'UTF-8') : strtolower($text);
 
@@ -273,6 +341,11 @@ function analyze_scam_input(string $text, string $lang = 'en'): array
         $hasPunycode = strpos($host, 'xn--') !== false;
         $hasUnicode = preg_match('/[^\x00-\x7F]/', $host) === 1;
         $isInternationalized = $hasPunycode || $hasUnicode;
+        $platformMatch = classify_social_platform_host($host);
+        if ($platformMatch['is_lookalike']) {
+            $hasPlatformLookalike = true;
+            $flags[] = $messages['platform_lookalike'] . ' (' . $platformMatch['name'] . ': ' . $host . ')';
+        }
         $domainParts = get_domain_suffix_details($host, $language);
         if (!array_key_exists($host, $onlineChecksByHost)) {
             $onlineChecksByHost[$host] = count($onlineChecksByHost) < 4
@@ -299,6 +372,9 @@ function analyze_scam_input(string $text, string $lang = 'en'): array
             'tld' => $domainParts['tld'],
             'tld_type' => $domainParts['tld_type'],
             'tld_country' => $domainParts['tld_country'],
+            'platform_name' => $platformMatch['name'],
+            'official_platform_domain' => $platformMatch['is_official'],
+            'platform_lookalike' => $platformMatch['is_lookalike'],
         ];
         if ($scheme === 'http') {
             $hasHttpLink = true;
@@ -326,6 +402,7 @@ function analyze_scam_input(string $text, string $lang = 'en'): array
         ['label' => $messages['other_scheme'], 'points' => 20, 'detected' => $hasOtherScheme],
         ['label' => $messages['ip'], 'points' => 25, 'detected' => $hasIpAddress],
         ['label' => $messages['idn'], 'points' => 25, 'detected' => $hasInternationalizedDomain],
+        ['label' => $messages['platform_lookalike'], 'points' => 30, 'detected' => $hasPlatformLookalike],
         [
             'label' => $language === 'np'
                 ? 'डोमेन अन्त्य (.com, .np, .fr, .us, .xyz) आफैँले जोखिम अङ्क दिँदैन'
@@ -367,6 +444,9 @@ function analyze_scam_input(string $text, string $lang = 'en'): array
     if ($hasIpAddress || $hasInternationalizedDomain || $hasOtherScheme) {
         $potentialImpacts[] = $guidanceCopy['address_impact'];
     }
+    if ($hasPlatformLookalike) {
+        $potentialImpacts[] = $guidanceCopy['platform_impact'];
+    }
     if ($hasUnverifiedOnlineStatus) {
         $potentialImpacts[] = $guidanceCopy['verification_impact'];
     }
@@ -393,6 +473,9 @@ function analyze_scam_input(string $text, string $lang = 'en'): array
     }
     if ($hasIpAddress || $hasInternationalizedDomain || $hasOtherScheme) {
         $safetyActions[] = $guidanceCopy['address_action'];
+    }
+    if ($hasPlatformLookalike) {
+        $safetyActions[] = $guidanceCopy['platform_action'];
     }
     if ($hasUnverifiedOnlineStatus) {
         $safetyActions[] = $guidanceCopy['unknown_action'];

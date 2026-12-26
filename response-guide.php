@@ -5,7 +5,7 @@ require __DIR__ . '/includes/header.php';
 <section class="dp-page dp-container dp-first-aid-page">
   <div class="dp-page-heading">
     <span class="dp-eyebrow"><?= htmlspecialchars(dp_t('PRACTICAL INCIDENT RESPONSE', 'घटनामा व्यावहारिक प्रतिक्रिया'), ENT_QUOTES, 'UTF-8') ?></span>
-    <h1><?= htmlspecialchars(dp_t('Scam First Aid', 'स्क्याम प्राथमिक सहायता'), ENT_QUOTES, 'UTF-8') ?></h1>
+    <h1><?= htmlspecialchars(dp_t('Analysis Of Flaws', 'स्क्याम प्राथमिक सहायता'), ENT_QUOTES, 'UTF-8') ?></h1>
     <p><?= htmlspecialchars(dp_t('Choose what happened and get an action checklist in priority order. It runs in this browser only: no incident details are requested, saved, or sent. This is practical guidance, not an investigation or a guarantee.', 'के भयो छानेर प्राथमिकताक्रममा कार्यसूची पाउनुहोस्। यो यस ब्राउजरमै चल्छ: घटनाका विवरण मागिँदैन, सुरक्षित गरिँदैन वा पठाइँदैन। यो व्यावहारिक मार्गदर्शन हो, अनुसन्धान वा ग्यारेन्टी होइन।'), ENT_QUOTES, 'UTF-8') ?></p>
   </div>
 

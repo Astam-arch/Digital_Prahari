@@ -139,14 +139,6 @@ input[type="file"].dp-sr-only { width: 1px; min-height: 0; padding: 0; border: 0
 .dp-risk-high { color: #ff8692; background: rgba(255, 101, 117, .14); }
 .dp-risk-none { color: #c2cfdf; background: rgba(154, 171, 192, .13); }
 .dp-flag-list { display: grid; gap: 7px; margin: 11px 0 0; padding-left: 18px; color: #ffb4bc; font-size: 12px; }
-.dp-score-breakdown { margin-top: 13px; padding: 12px; border: 1px solid rgba(111, 134, 165, .22); border-radius: 10px; background: rgba(7, 14, 25, .3); }
-.dp-score-breakdown > strong { display: block; margin-bottom: 9px; color: #dce7f4; font-size: 12px; }
-.dp-score-breakdown-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 7px; }
-.dp-score-factor { display: flex; min-width: 0; align-items: flex-start; justify-content: space-between; gap: 8px; padding: 8px; border: 1px solid rgba(111, 134, 165, .16); border-radius: 7px; color: var(--muted); background: rgba(19, 30, 45, .55); font-size: 10px; line-height: 1.4; }
-.dp-score-factor.is-detected { border-color: rgba(246, 184, 74, .28); color: #e4ebf5; background: rgba(246, 184, 74, .07); }
-.dp-score-factor strong { flex: 0 0 auto; color: #c7d2e2; font-size: 10px; white-space: nowrap; }
-.dp-score-factor.is-detected strong { color: #ffd177; }
-.dp-score-breakdown p { margin: 9px 0 0; color: var(--muted); font-size: 10px; }
 .dp-analysis-reasons-title { display: block; margin-top: 12px; color: #dce7f4; font-size: 12px; }
 .dp-analysis-reasons-title + .dp-flag-list { margin-top: 6px; }
 .dp-analysis-explanation { margin: 10px 0 0; color: var(--muted); font-size: 12px; }
@@ -173,6 +165,9 @@ input[type="file"].dp-sr-only { width: 1px; min-height: 0; padding: 0; border: 0
 .dp-domain-row small { overflow-wrap: anywhere; font-size: 10px; }
 .dp-domain-row .dp-domain-host { color: #e1eaf5; }
 .dp-domain-row .dp-domain-meta { margin-top: 3px; color: #aabbd0; }
+.dp-domain-row .dp-domain-platform { margin-top: 5px; font-weight: 650; line-height: 1.45; }
+.dp-domain-row .dp-domain-platform.is-known { color: #8ed4ff; }
+.dp-domain-row .dp-domain-platform.is-lookalike { color: #ff9aa4; }
 .dp-domain-reference, .dp-domain-match { border-color: rgba(75, 181, 255, .25); color: #83cfff; background: rgba(75, 181, 255, .07); }
 .dp-domain-online { border-color: rgba(65, 200, 150, .3); color: #7be0bd; background: rgba(65, 200, 150, .07); }
 .dp-domain-warning { border-color: rgba(255, 101, 117, .27); color: #ff929e; background: rgba(255, 101, 117, .08); }

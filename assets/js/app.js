@@ -263,32 +263,6 @@
       container.append(guidancePanel);
     }
 
-    if (Array.isArray(result.risk_factors)) {
-      const scoreBreakdown = document.createElement('section');
-      scoreBreakdown.className = 'dp-score-breakdown';
-      const breakdownTitle = document.createElement('strong');
-      breakdownTitle.textContent = copy('Point breakdown', 'अङ्क विवरण');
-      const breakdownGrid = document.createElement('div');
-      breakdownGrid.className = 'dp-score-breakdown-grid';
-      result.risk_factors.forEach((factor) => {
-        const factorRow = document.createElement('div');
-        factorRow.className = `dp-score-factor${factor.detected ? ' is-detected' : ''}`;
-        const factorLabel = document.createElement('span');
-        factorLabel.textContent = factor.label;
-        const factorPoints = document.createElement('strong');
-        factorPoints.textContent = factor.detected ? `+${factor.points}` : `0 ${copy('points', 'अङ्क')}`;
-        factorRow.append(factorLabel, factorPoints);
-        breakdownGrid.append(factorRow);
-      });
-      const breakdownNote = document.createElement('p');
-      breakdownNote.textContent = copy(
-        'Detected signal weights are added once per category and capped at 100. This score is not a probability or a safety guarantee.',
-        'भेटिएका सङ्केतका अङ्क प्रत्येक प्रकारमा एकपटक जोडिन्छन् र १०० मा सीमित हुन्छन्। यो सम्भाव्यता वा सुरक्षाको ग्यारेन्टी होइन।'
-      );
-      scoreBreakdown.append(breakdownTitle, breakdownGrid, breakdownNote);
-      container.append(scoreBreakdown);
-    }
-
     const flags = Array.isArray(result.flags) ? result.flags : [];
     if (flags.length) {
       const heading = document.createElement('strong');
@@ -346,12 +320,12 @@
         const isHttpLink = domain.scheme === 'http';
         const isOtherScheme = !['https', 'http', 'unspecified'].includes(domain.scheme);
         const isReachable = check.status === 'reachable' && domain.scheme === 'https';
-        const isWarning = isHttpLink || isOtherScheme
+        const isWarning = domain.platform_lookalike || isHttpLink || isOtherScheme
           || ['dns_unresolved', 'no_public_address', 'tls_unverified', 'https_unreachable'].includes(check.status);
         const row = document.createElement('div');
-        row.className = `dp-domain-row ${isReachable ? 'dp-domain-online' : isWarning ? 'dp-domain-warning' : 'dp-domain-unknown'}`;
+        row.className = `dp-domain-row ${isWarning ? 'dp-domain-warning' : isReachable ? 'dp-domain-online' : 'dp-domain-unknown'}`;
         const icon = document.createElement('span');
-        icon.textContent = isReachable ? '✓' : isWarning ? '!' : '?';
+        icon.textContent = isWarning ? '!' : isReachable ? '✓' : '?';
         const details = document.createElement('div');
         const title = document.createElement('strong');
         const statusMessages = {
@@ -366,7 +340,12 @@
           unavailable: copy('Online check unavailable; certificate security is unverified.', 'अनलाइन जाँच उपलब्ध छैन; प्रमाणपत्र सुरक्षा प्रमाणीकरण भएन।'),
           check_limit: copy('Not checked: per-message limit reached; security is unverified.', 'जाँचिएन: प्रति सन्देश सीमा पुग्यो; सुरक्षा प्रमाणीकरण भएन।'),
         };
-        title.textContent = isHttpLink
+        title.textContent = domain.platform_lookalike
+          ? copy(
+            `Possible ${domain.platform_name} impersonation: this hostname is outside its known official domains`,
+            `सम्भावित ${domain.platform_name} प्रतिरूपण: यो होस्टनाम ज्ञात आधिकारिक डोमेनबाहिर छ`
+          )
+          : isHttpLink
           ? copy('NOT SECURE: this link uses unencrypted HTTP', 'सुरक्षित छैन: यो लिङ्कले इन्क्रिप्ट नगरिएको HTTP प्रयोग गर्छ')
           : isOtherScheme
           ? copy(`WARNING: this link uses ${domain.scheme}, not HTTPS`, `चेतावनी: यो लिङ्कले HTTPS होइन ${domain.scheme} प्रयोग गर्छ`)
@@ -378,6 +357,20 @@
         host.textContent = domain.host;
         const metadata = document.createElement('small');
         metadata.className = 'dp-domain-meta';
+        if (domain.platform_name) {
+          const platformStatus = document.createElement('small');
+          platformStatus.className = `dp-domain-platform ${domain.official_platform_domain ? 'is-known' : 'is-lookalike'}`;
+          platformStatus.textContent = domain.official_platform_domain
+            ? copy(
+              `Known ${domain.platform_name} platform domain; this does not verify its page, profile, message, or redirect.`,
+              `ज्ञात ${domain.platform_name} प्लेटफर्म डोमेन; यसले पृष्ठ, प्रोफाइल, सन्देश वा रिडाइरेक्ट प्रमाणित गर्दैन।`
+            )
+            : copy(
+              `${domain.platform_name} appears in a hostname outside its known official domains.`,
+              `${domain.platform_name} नाम ज्ञात आधिकारिक डोमेनबाहिरको होस्टनाममा देखिन्छ।`
+            );
+          details.append(platformStatus);
+        }
         const country = domain.tld_country ? ` (${domain.tld_country})` : '';
         const scheme = domain.scheme === 'https'
           ? 'HTTPS'
