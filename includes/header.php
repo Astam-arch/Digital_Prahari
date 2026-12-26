@@ -23,31 +23,22 @@ $isLoggedIn = !empty($_SESSION['admin_logged_in']);
 $navCopy = [
     'en' => [
         'overview' => 'Home',
-        'analyzer' => 'Scam Check',
-        'impersonation' => 'Fake Profile Check',
         'report' => 'Report Help',
         'media' => 'Media Check',
-        'quiz' => 'Safety Quiz',
         'logout' => 'Log out',
     ],
     'np' => [
         'overview' => 'अवलोकन',
-        'analyzer' => 'स्क्याम विश्लेषक',
-        'impersonation' => 'प्रतिरूपण जाँच',
         'report' => 'रिपोर्ट प्याक',
         'media' => 'मिडिया जाँच',
-        'quiz' => 'सुरक्षा क्विज',
         'logout' => 'लगआउट',
     ],
 ][$lang];
 
 $navItems = [
-    ['href' => 'index.php', 'file' => 'index.php', 'label' => $navCopy['overview'], 'icon' => '⌂'],
-    ['href' => 'analyzer.php', 'file' => 'analyzer.php', 'label' => $navCopy['analyzer'], 'icon' => '⌕'],
-    ['href' => 'impersonation.php', 'file' => 'impersonation.php', 'label' => $navCopy['impersonation'], 'icon' => '◎'],
-    ['href' => 'report.php', 'file' => 'report.php', 'label' => $navCopy['report'], 'icon' => '▤'],
-    ['href' => 'media.php', 'file' => 'media.php', 'label' => $navCopy['media'], 'icon' => '◈'],
-    ['href' => 'quiz.php', 'file' => 'quiz.php', 'label' => $navCopy['quiz'], 'icon' => '✧'],
+    ['href' => 'index.php', 'file' => 'index.php', 'label' => $navCopy['overview']],
+    ['href' => 'report.php', 'file' => 'report.php', 'label' => $navCopy['report']],
+    ['href' => 'media.php', 'file' => 'media.php', 'label' => $navCopy['media']],
 ];
 ?>
 <!doctype html>
@@ -75,7 +66,6 @@ $navItems = [
       <?php foreach ($navItems as $item): ?>
         <?php $active = $currentScript === $item['file'] ? ' is-active' : ''; ?>
         <a class="dp-nav-link<?= $active ?>" href="<?= htmlspecialchars($item['href'] . '?lang=' . $lang, ENT_QUOTES, 'UTF-8') ?>"<?= $active !== '' ? ' aria-current="page"' : '' ?>>
-          <span class="dp-nav-glyph" aria-hidden="true"><?= htmlspecialchars($item['icon'], ENT_QUOTES, 'UTF-8') ?></span>
           <span class="dp-nav-label"><?= htmlspecialchars($item['label'], ENT_QUOTES, 'UTF-8') ?></span>
         </a>
       <?php endforeach; ?>

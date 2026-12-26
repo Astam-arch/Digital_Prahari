@@ -11,10 +11,102 @@
     });
   }
 
+  const revealItems = document.querySelectorAll('.dp-scroll-reveal');
+  if (revealItems.length && 'IntersectionObserver' in window && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const revealObserver = new IntersectionObserver((entries, observer) => {
+      entries.forEach((entry) => {
+        if (!entry.isIntersecting) return;
+        entry.target.classList.add('is-visible');
+        observer.unobserve(entry.target);
+      });
+    }, { threshold: 0.05, rootMargin: '0px 0px -4% 0px' });
+
+    revealItems.forEach((item) => {
+      item.classList.add('is-pending');
+      revealObserver.observe(item);
+    });
+  }
+
+  const passwordInput = document.getElementById('passwordStrengthInput');
+  if (passwordInput) {
+    const meter = document.getElementById('passwordStrengthMeter');
+    const meterFill = document.getElementById('passwordStrengthFill');
+    const strengthLabel = document.getElementById('passwordStrengthLabel');
+    const strengthStatus = document.getElementById('passwordStrengthStatus');
+    const checks = [
+      { element: document.getElementById('passwordCheckLength'), test: (length, groups) => length >= 12 },
+      { element: document.getElementById('passwordCheckCase'), test: (length, groups) => groups.lower && groups.upper },
+      { element: document.getElementById('passwordCheckNumber'), test: (length, groups) => groups.number },
+      { element: document.getElementById('passwordCheckSymbol'), test: (length, groups) => groups.symbol },
+    ];
+
+    if (meter && meterFill && strengthLabel && strengthStatus && checks.every((check) => check.element)) {
+      const updatePasswordStrength = () => {
+        const password = passwordInput.value;
+        const length = Array.from(password).length;
+        const groups = {
+          lower: /\p{Ll}/u.test(password),
+          upper: /\p{Lu}/u.test(password),
+          number: /\p{N}/u.test(password),
+          symbol: /[\p{P}\p{S}]/u.test(password),
+        };
+        checks.forEach((check) => check.element.classList.toggle('is-met', check.test(length, groups)));
+
+        if (!password) {
+          meter.dataset.level = 'empty';
+          meter.setAttribute('aria-valuenow', '0');
+          meter.setAttribute('aria-valuetext', copy('No password entered', 'पासवर्ड लेखिएको छैन'));
+          meterFill.style.width = '0%';
+          strengthLabel.textContent = copy('Not checked', 'जाँचिएको छैन');
+          strengthStatus.textContent = copy('Type a password to see a local estimate.', 'यसै उपकरणमा अनुमान हेर्न पासवर्ड लेख्नुहोस्।');
+          return;
+        }
+
+        const simplified = password.toLowerCase().replace(/[^a-z0-9]/g, '');
+        const obviousPattern = /^(?:password|qwerty|letmein|welcome|admin|iloveyou|123456|111111|abc123)/.test(simplified)
+          || /^(.)\1{5,}$/u.test(password);
+        const points = (length >= 8 ? 1 : 0)
+          + (length >= 12 ? 1 : 0)
+          + (length >= 16 ? 1 : 0)
+          + Object.values(groups).filter(Boolean).length;
+        let level = points >= 7 ? 4 : points >= 5 ? 3 : points >= 3 ? 2 : 1;
+        if (length < 8 || obviousPattern) level = 1;
+        else if (length < 12) level = Math.min(level, 2);
+        else if (length < 16) level = Math.min(level, 3);
+
+        const levelName = ['empty', 'weak', 'fair', 'good', 'strong'][level];
+        const levelLabel = [
+          copy('Not checked', 'जाँचिएको छैन'),
+          copy('Weak', 'कमजोर'),
+          copy('Fair', 'ठीकै'),
+          copy('Good', 'राम्रो'),
+          copy('Strong', 'बलियो'),
+        ][level];
+        meter.dataset.level = levelName;
+        meter.setAttribute('aria-valuenow', String(level));
+        meter.setAttribute('aria-valuetext', levelLabel);
+        meterFill.style.width = `${level * 25}%`;
+        strengthLabel.textContent = levelLabel;
+
+        if (obviousPattern) {
+          strengthStatus.textContent = copy('This looks like a common or repeated pattern. Choose a unique passphrase.', 'यो सामान्य वा दोहोरिएको ढाँचा जस्तो देखिन्छ। फरक पासफ्रेज छान्नुहोस्।');
+        } else if (length < 12) {
+          strengthStatus.textContent = copy('Use at least 12 characters; a longer, unique passphrase is safer.', 'कम्तीमा १२ अक्षर प्रयोग गर्नुहोस्; लामो र फरक पासफ्रेज अझ सुरक्षित हुन्छ।');
+        } else if (length < 16 || Object.values(groups).filter(Boolean).length < 3) {
+          strengthStatus.textContent = copy('Good start. Consider 16 or more characters and keep it unique.', 'राम्रो सुरुवात। १६ वा बढी अक्षर राख्नुहोस् र पासवर्ड फरक बनाउनुहोस्।');
+        } else {
+          strengthStatus.textContent = copy('Good length and variety. Keep this password unique to one account.', 'लम्बाइ र विविधता राम्रो छ। यो पासवर्ड एउटै खाताका लागि मात्र प्रयोग गर्नुहोस्।');
+        }
+      };
+
+      passwordInput.addEventListener('input', updatePasswordStrength);
+    }
+  }
 
   const escapeDomainInput = (value) => {
     let candidate = value.trim();
     if (!candidate) return '';
+    if (/^[a-z][a-z0-9+.-]*:/i.test(candidate) && !/^https?:\/\//i.test(candidate)) return '';
     if (!/^https?:\/\//i.test(candidate)) candidate = `https://${candidate}`;
     try {
       return new URL(candidate).hostname.replace(/^www\./i, '').toLowerCase();
@@ -63,7 +155,7 @@
       credentials: 'same-origin',
     });
     const result = await readApiJson(response);
-    if (!result || !['HIGH', 'MEDIUM', 'LOW'].includes(result.level)
+    if (!result || !['HIGH', 'MEDIUM', 'LOW', 'NONE'].includes(result.level)
       || !Number.isFinite(result.score) || !Array.isArray(result.flags) || !Array.isArray(result.domains)) {
       throw new Error(copy('The analysis response was invalid.', 'विश्लेषणको प्रतिक्रिया अमान्य छ।'));
     }
@@ -74,13 +166,30 @@
     if (!container) return;
     container.replaceChildren();
     const badge = document.createElement('span');
-    const level = ['HIGH', 'MEDIUM', 'LOW'].includes(result.level) ? result.level : 'MEDIUM';
-    badge.className = `dp-risk ${level === 'HIGH' ? 'dp-risk-high' : level === 'MEDIUM' ? 'dp-risk-mid' : 'dp-risk-low'}`;
-    badge.textContent = `${level}${Number.isFinite(result.score) ? ` (${result.score}/100)` : ''}`;
+    const level = ['HIGH', 'MEDIUM', 'LOW', 'NONE', 'UNVERIFIED'].includes(result.level) ? result.level : 'MEDIUM';
+    const levelClass = {
+      HIGH: 'dp-risk-high',
+      MEDIUM: 'dp-risk-mid',
+      LOW: 'dp-risk-low',
+      NONE: 'dp-risk-none',
+      UNVERIFIED: 'dp-risk-none',
+    }[level];
+    const levelLabel = {
+      HIGH: copy('HIGH RISK', 'उच्च जोखिम'),
+      MEDIUM: copy('MEDIUM RISK', 'मध्यम जोखिम'),
+      LOW: copy('LOW RISK', 'कम जोखिम'),
+      NONE: copy('NO RISK SIGNALS', 'जोखिम सङ्केत छैन'),
+      UNVERIFIED: copy('UNVERIFIED — CANNOT CONFIRM IDENTITY', 'पुष्टि नभएको — पहिचान प्रमाणित गर्न सकिँदैन'),
+    }[level];
+    badge.className = `dp-risk ${levelClass}`;
+    badge.textContent = `${levelLabel}${Number.isFinite(result.score) ? ` · ${copy('pattern points', 'ढाँचा अङ्क')} ${result.score}/100` : ''}`;
     container.append(badge);
 
     const flags = Array.isArray(result.flags) ? result.flags : [];
     if (flags.length) {
+      const heading = document.createElement('strong');
+      heading.className = 'dp-analysis-reasons-title';
+      heading.textContent = copy('Why this was flagged', 'यो किन शङ्कास्पद देखियो');
       const list = document.createElement('ul');
       list.className = 'dp-flag-list';
       flags.forEach((flag) => {
@@ -88,7 +197,15 @@
         item.textContent = String(flag);
         list.append(item);
       });
-      container.append(list);
+      container.append(heading, list);
+    } else {
+      const explanation = document.createElement('p');
+      explanation.className = 'dp-analysis-explanation';
+      explanation.textContent = copy(
+        'No common warning signs were detected. This does not prove the message is safe.',
+        'सामान्य चेतावनी सङ्केत भेटिएनन्। यसको अर्थ सन्देश सुरक्षित छ भन्ने प्रमाण होइन।'
+      );
+      container.append(explanation);
     }
     if (result.advice) {
       const advice = document.createElement('p');
@@ -182,14 +299,30 @@
 
     const slipFile = document.getElementById('slipFile');
     const slipResult = document.getElementById('slipFileResult');
+    let slipSelection = 0;
     slipFile?.addEventListener('change', async () => {
+      const currentSelection = ++slipSelection;
       const file = slipFile.files?.[0];
-      if (!file || !slipResult) return;
+      if (!slipResult) return;
+      if (!file) {
+        slipResult.textContent = '';
+        return;
+      }
+      if (!file.type.startsWith('image/')) {
+        slipResult.textContent = copy('Choose an image file.', 'तस्बिर फाइल छान्नुहोस्।');
+        return;
+      }
+      if (file.size > 25 * 1024 * 1024) {
+        slipResult.textContent = copy('The image must be 25 MB or smaller.', 'तस्बिर २५ MB वा सोभन्दा सानो हुनुपर्छ।');
+        return;
+      }
       slipResult.textContent = copy('Calculating a local fingerprint…', 'स्थानीय फिङ्गरप्रिन्ट गणना हुँदैछ…');
       try {
         const hash = await window.sha256File(file);
+        if (currentSelection !== slipSelection) return;
         slipResult.textContent = `${file.name} · ${formatBytes(file.size)} · SHA-256: ${hash}`;
       } catch (error) {
+        if (currentSelection !== slipSelection) return;
         slipResult.textContent = `${copy('Could not hash this file: ', 'यो फाइल ह्यास गर्न सकिएन: ')}${error.message}`;
       }
     });
@@ -203,49 +336,150 @@
       const suspiciousText = document.getElementById('suspiciousProfile')?.value.trim() || '';
       const result = document.getElementById('impersonationResult');
       if (!suspiciousText) {
-        renderRisk(result, { level: 'LOW', flags: [copy('Enter a public profile URL or message to review.', 'समीक्षा गर्न सार्वजनिक प्रोफाइल URL वा सन्देश लेख्नुहोस्।')] });
+        renderRisk(result, { level: 'UNVERIFIED', flags: [copy('Enter a public profile URL or message to review. No identity check has been performed.', 'सार्वजनिक प्रोफाइल URL वा सन्देश समीक्षा गर्न लेख्नुहोस्। पहिचान जाँच गरिएको छैन।')] });
         return;
       }
       const officialHost = escapeDomainInput(knownUrl);
-      const candidates = suspiciousText.match(/(?:https?:\/\/|www\.)[^\s<>"']+/gi) || [];
+      const candidates = suspiciousText.match(/(?:https?:\/\/|www\.)[^\s<>"']+|(?<![\w@])(?:[a-z0-9-]+\.)+[a-z]{2,63}(?:\/[^\s<>"']*)?/gi) || [];
       const flags = [];
-      let highRisk = false;
+      const signals = new Set();
       const suspiciousHosts = [];
       candidates.forEach((candidate) => {
         const host = escapeDomainInput(candidate.replace(/[),.;!?]+$/, ''));
         if (!host) return;
         suspiciousHosts.push(host);
         if (officialHost && host !== officialHost && !host.endsWith(`.${officialHost}`)) {
-          highRisk = true;
-          flags.push(`${copy('Link differs from the supplied official domain: ', 'लिङ्क दिइएको आधिकारिक डोमेनभन्दा फरक छ: ')}${host}`);
+          signals.add('domain-mismatch');
+          flags.push(`${copy('Link differs from the reference you entered (not independently verified): ', 'लिङ्क तपाईंले दिएको सन्दर्भभन्दा फरक छ (स्वतन्त्र रूपमा पुष्टि गरिएको छैन): ')}${host}`);
+        }
+        try {
+          const parsed = new URL(candidate.match(/^https?:\/\//i) ? candidate : `https://${candidate}`);
+          const punycode = parsed.hostname.split('.').some((label) => label.startsWith('xn--'));
+          const ipAddress = parsed.hostname.startsWith('[') || /^\d{1,3}(?:\.\d{1,3}){3}$/.test(parsed.hostname);
+          if (parsed.protocol !== 'https:' || ipAddress || punycode) {
+            signals.add('unusual-url');
+            flags.push(copy('The link uses HTTP, an IP address, or an encoded domain; inspect it carefully.', 'लिङ्कमा HTTP, IP ठेगाना वा सङ्केतित डोमेन छ; सावधानीपूर्वक जाँच्नुहोस्।'));
+          }
+        } catch {
+          signals.add('invalid-url');
+          flags.push(copy('A link could not be parsed as a valid web address.', 'एउटा लिङ्क मान्य वेब ठेगानाका रूपमा पढ्न सकिएन।'));
         }
       });
       if (/\b(?:otp|mpin|password|verify account|send money|urgent|blocked|prize|winner)\b|ओटिपी|पासवर्ड|तुरुन्त/i.test(suspiciousText)) {
+        signals.add('credential-or-pressure');
         flags.push(copy('The message includes a credential request, urgency, or reward cue.', 'सन्देशमा प्रमाणपत्र अनुरोध, हतार वा पुरस्कारको सङ्केत छ।'));
       }
       if (!officialHost && candidates.length) {
-        flags.push(copy('No official reference was supplied; the link cannot be compared to the real site.', 'आधिकारिक सन्दर्भ नदिइएकाले वास्तविक साइटसँग तुलना गर्न सकिँदैन।'));
+        flags.push(copy('No official reference was supplied; the link cannot be compared to the service.', 'आधिकारिक सन्दर्भ नदिइएकाले लिङ्क सेवासँग तुलना गर्न सकिँदैन।'));
       }
-      if (!flags.length) flags.push(copy('No common warning pattern was found. This does not confirm the account is genuine.', 'सामान्य चेतावनी ढाँचा भेटिएन। यसले खाता वास्तविक भएको पुष्टि गर्दैन।'));
+      if (officialHost && suspiciousHosts.some((host) => host === officialHost || host.endsWith(`.${officialHost}`))) {
+        flags.push(copy('A link matches the reference you entered only; this does not verify account ownership or safety.', 'लिङ्क तपाईंले दिएको सन्दर्भसँग मात्र मेल खान्छ; यसले खाता स्वामित्व वा सुरक्षा प्रमाणित गर्दैन।'));
+      }
+      if (!signals.size) flags.push(copy('No local warning pattern was detected, but this tool cannot authenticate the account or profile.', 'स्थानीय चेतावनी ढाँचा भेटिएन, तर यो उपकरणले खाता वा प्रोफाइलको प्रमाणिकता पुष्टि गर्न सक्दैन।'));
       if (name) flags.unshift(`${copy('Claim being checked: ', 'जाँच भइरहेको दाबी: ')}${name}`);
       if (suspiciousHosts.length === 0) flags.push(copy('No URL was detected. Verify the profile using the platform’s official app.', 'URL भेटिएन। प्लेटफर्मको आधिकारिक एपबाट प्रोफाइल पुष्टि गर्नुहोस्।'));
-      renderRisk(result, { level: highRisk || flags.length > 2 ? 'HIGH' : flags.length > 1 ? 'MEDIUM' : 'LOW', flags });
+      renderRisk(result, { level: signals.size >= 2 ? 'HIGH' : signals.size === 1 ? 'MEDIUM' : 'UNVERIFIED', flags });
     });
   }
 
   const reportForm = document.getElementById('reportForm');
   if (reportForm) {
+    document.body.classList.add('dp-report-print-page');
     const fileInput = document.getElementById('evidenceFiles');
+    const signatureInput = document.getElementById('signatureFile');
+    const signatureStatus = document.getElementById('signatureStatus');
     const hashList = document.getElementById('evidenceHashes');
+    const reportPaper = document.getElementById('reportPaper');
     const output = document.getElementById('reportOutput');
     const copyButton = document.getElementById('copyReport');
     const downloadButton = document.getElementById('downloadReport');
+    const printButton = document.getElementById('printReport');
+    const emailButton = document.getElementById('emailReport');
+    const draftStatus = document.getElementById('reportDraftStatus');
+    const reportLetterDate = document.getElementById('reportLetterDate');
     const hashStatus = document.createElement('p');
     hashStatus.className = 'dp-muted dp-small';
     hashStatus.setAttribute('aria-live', 'polite');
     hashList?.after(hashStatus);
     let fingerprints = [];
     let selectionId = 0;
+    let signatureObjectUrl = '';
+    let letterText = '';
+    let draftGeneration = 0;
+    const signatureSizeLimit = 10 * 1024 * 1024;
+    const evidenceFileSizeLimit = 10 * 1024 * 1024;
+    const evidenceFileCountLimit = 5;
+    const isSupportedSignature = (file) => file.type !== 'image/svg+xml'
+      && (file.type.startsWith('image/') || /\.(?:avif|bmp|gif|heic|heif|jpe?g|png|tiff?|webp)$/i.test(file.name));
+    const createEmailDraftHref = () => {
+      const recipient = reportForm.dataset.bureauEmail?.trim() || '';
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(recipient)) return '';
+      const applicantName = document.getElementById('applicantName').value.trim().replace(/[\r\n]+/g, ' ');
+      const applicantContact = document.getElementById('applicantContact').value.trim().replace(/[\r\n]+/g, ' ');
+      const subject = `${copy('Cyber incident complaint', 'साइबर घटनाको उजुरी')} — ${applicantName}`;
+      const body = copy(
+        `Dear Nepal Police Cyber Bureau,\n\nI have prepared a citizen complaint draft for a cyber incident.\nApplicant: ${applicantName}\nContact: ${applicantContact || 'Not provided'}\n\nPlease review my report and advise me on the official next steps. I will attach the PDF saved from Digital Prahari before sending.\n\nRegards,\n${applicantName}`,
+        `नेपाल प्रहरी साइबर ब्युरोलाई,\n\nमैले साइबर घटनाको उजुरी मस्यौदा तयार गरेको छु।\nउजुरीकर्ता: ${applicantName}\nसम्पर्क: ${applicantContact || 'उल्लेख गरिएको छैन'}\n\nकृपया मेरो विवरण जाँच गरी आधिकारिक अर्को प्रक्रियाबारे जानकारी दिनुहोस्। पठाउनुअघि डिजिटल प्रहरीबाट सुरक्षित गरेको PDF म संलग्न गर्नेछु।\n\nभवदीय,\n${applicantName}`
+      );
+      return `mailto:${recipient}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+    };
+    const setReportActionsEnabled = (enabled) => {
+      copyButton.disabled = !enabled;
+      downloadButton.disabled = !enabled;
+      printButton.disabled = !enabled;
+      if (!enabled) {
+        emailButton.removeAttribute('href');
+        emailButton.setAttribute('aria-disabled', 'true');
+        emailButton.tabIndex = -1;
+        return;
+      }
+      const emailDraftHref = createEmailDraftHref();
+      if (!emailDraftHref) {
+        emailButton.removeAttribute('href');
+        emailButton.setAttribute('aria-disabled', 'true');
+        emailButton.tabIndex = -1;
+        emailButton.title = copy('The Cyber Bureau email address is not configured.', 'साइबर ब्युरोको इमेल ठेगाना कन्फिगर गरिएको छैन।');
+        return;
+      }
+      emailButton.href = emailDraftHref;
+      emailButton.setAttribute('aria-disabled', 'false');
+      emailButton.tabIndex = 0;
+      emailButton.removeAttribute('title');
+    };
+
+    const markDraftOutdated = () => {
+      if (reportPaper.hidden) return;
+      draftGeneration += 1;
+      setReportActionsEnabled(false);
+      draftStatus.textContent = copy(
+        'Details changed. Create the draft again before copying, downloading, or printing.',
+        'विवरण परिवर्तन भयो। प्रतिलिपि, डाउनलोड वा प्रिन्ट गर्नुअघि मस्यौदा फेरि बनाउनुहोस्।'
+      );
+    };
+    reportForm.addEventListener('input', markDraftOutdated);
+    reportForm.addEventListener('change', markDraftOutdated);
+
+    signatureInput?.addEventListener('change', () => {
+      const file = signatureInput.files?.[0];
+      if (!file) {
+        signatureStatus.textContent = '';
+      } else if (!isSupportedSignature(file)) {
+        signatureStatus.textContent = copy(
+          'Choose a supported photo or image for the signature.',
+          'हस्ताक्षरका लागि चल्ने फोटो वा तस्बिर छान्नुहोस्।'
+        );
+      } else if (file.size > signatureSizeLimit) {
+        signatureStatus.textContent = copy(
+          'The signature image must be 10 MB or smaller.',
+          'हस्ताक्षरको तस्बिर १० MB वा सोभन्दा सानो हुनुपर्छ।'
+        );
+      } else {
+        signatureStatus.textContent = `${file.name} · ${formatBytes(file.size)}. ${copy(
+          'Create the letter to include it.',
+          'समावेश गर्न उजुरी पत्र तयार गर्नुहोस्।'
+        )}`;
+      }
+    });
 
     fileInput?.addEventListener('change', async () => {
       const currentSelection = ++selectionId;
@@ -253,17 +487,27 @@
       hashList.replaceChildren();
       const files = Array.from(fileInput.files || []);
       if (!files.length) {
-        hashStatus.textContent = '';
+        markDraftOutdated();
+        if (output.hidden) hashStatus.textContent = '';
+        return;
+      }
+      if (files.length > evidenceFileCountLimit || files.some((file) => file.size > evidenceFileSizeLimit)) {
+        hashStatus.textContent = copy(
+          'Choose no more than five evidence files, each 10 MB or smaller.',
+          '१० MB वा सोभन्दा साना बढीमा पाँच प्रमाण फाइल छान्नुहोस्।'
+        );
+        markDraftOutdated();
         return;
       }
       hashStatus.textContent = copy('Hashing selected files in this browser…', 'यस ब्राउजरमा फाइल ह्यास हुँदैछ…');
       try {
-        fingerprints = await Promise.all(files.map(async (file) => ({
-          name: file.name,
-          size: file.size,
-          hash: await window.sha256File(file),
-        })));
-        if (currentSelection !== selectionId) return;
+        const hashedFiles = [];
+        for (const file of files) {
+          const hash = await window.sha256File(file);
+          if (currentSelection !== selectionId) return;
+          hashedFiles.push({ name: file.name, size: file.size, hash });
+        }
+        fingerprints = hashedFiles;
         fingerprints.forEach((item) => {
           const row = document.createElement('div');
           row.className = 'dp-hash-item';
@@ -274,7 +518,11 @@
           row.append(title, value);
           hashList.append(row);
         });
-        hashStatus.textContent = copy('Hashes generated locally. Files were not uploaded.', 'स्थानीय रूपमा ह्यास बनाइयो। फाइल अपलोड भएन।');
+        if (output.hidden) {
+          hashStatus.textContent = copy('Hashes generated locally. Files were not uploaded.', 'स्थानीय रूपमा ह्यास बनाइयो। फाइल अपलोड भएन।');
+        } else {
+          markDraftOutdated();
+        }
       } catch (error) {
         if (currentSelection !== selectionId) return;
         hashStatus.textContent = `${copy('File hashing failed: ', 'फाइल ह्यास गर्न सकिएन: ')}${error.message}`;
@@ -283,63 +531,196 @@
 
     reportForm.addEventListener('submit', (event) => {
       event.preventDefault();
+      const signatureFile = signatureInput.files?.[0] || null;
+      if (signatureFile && !isSupportedSignature(signatureFile)) {
+        signatureStatus.textContent = copy(
+          'Choose a supported photo or image for the signature.',
+          'हस्ताक्षरका लागि चल्ने फोटो वा तस्बिर छान्नुहोस्।'
+        );
+        signatureInput.focus();
+        return;
+      }
+      if (signatureFile && signatureFile.size > signatureSizeLimit) {
+        signatureStatus.textContent = copy(
+          'The signature image must be 10 MB or smaller.',
+          'हस्ताक्षरको तस्बिर १० MB वा सोभन्दा सानो हुनुपर्छ।'
+        );
+        signatureInput.focus();
+        return;
+      }
+      const applicantName = document.getElementById('applicantName').value.trim();
+      const applicantContact = document.getElementById('applicantContact').value.trim();
+      const applicantLocation = document.getElementById('applicantLocation').value.trim();
       const incidentDate = document.getElementById('incidentDate').value;
       const incidentTypeSelect = document.getElementById('incidentType');
       const incidentType = incidentTypeSelect.selectedOptions[0]?.textContent.trim() || incidentTypeSelect.value;
+      const incidentPlatform = document.getElementById('incidentPlatform').value.trim();
+      const incidentLoss = document.getElementById('incidentLoss').value.trim();
       const narrative = document.getElementById('incidentNarrative').value.trim();
-      const dateText = incidentDate ? new Date(incidentDate).toLocaleString(isNepali ? 'ne-NP' : 'en-NP') : copy('Not provided', 'उल्लेख गरिएको छैन');
+      const actionsTaken = document.getElementById('actionsTaken').value.trim();
+      const notProvided = copy('Not provided', 'उल्लेख गरिएको छैन');
+      const dateText = incidentDate
+        ? new Date(incidentDate).toLocaleString(isNepali ? 'ne-NP' : 'en-GB', { dateStyle: 'long', timeStyle: 'short' })
+        : notProvided;
+      const preparedDate = new Date().toLocaleDateString(isNepali ? 'ne-NP' : 'en-GB', {
+        year: 'numeric',
+        month: 'long',
+        day: 'numeric',
+      });
+      reportLetterDate.textContent = preparedDate;
       const evidenceText = fingerprints.length
-        ? fingerprints.map((file) => `- ${file.name} (${formatBytes(file.size)})\n  SHA-256: ${file.hash}`).join('\n')
-        : copy('No evidence file fingerprint supplied.', 'प्रमाण फाइलको फिङ्गरप्रिन्ट दिइएको छैन।');
-      output.value = [
-        copy('NEPAL POLICE CYBER BUREAU — INCIDENT SUMMARY (DRAFT)', 'नेपाल प्रहरी साइबर ब्युरो — घटनाको विवरण (मस्यौदा)'),
-        copy('Prepared on this device; this is not an official complaint.', 'यो मस्यौदा यस उपकरणमा तयार गरिएको हो; यो आधिकारिक उजुरी होइन।'),
+        ? fingerprints.map((file) => `- ${file.name.replace(/[\r\n]/g, ' ')} (${formatBytes(file.size)})\n  SHA-256: ${file.hash}`).join('\n')
+        : copy('No evidence fingerprints prepared. Attach original evidence separately.', 'प्रमाण फाइलको फिङ्गरप्रिन्ट बनाइएको छैन। मूल प्रमाण छुट्टै संलग्न गर्नुहोस्।');
+      const signatureMarker = signatureFile
+        ? copy('[Uploaded signature image]', '[अपलोड गरिएको हस्ताक्षर तस्बिर]')
+        : `${copy('Signature', 'हस्ताक्षर')}: ______________________________`;
+      const letterLines = [
+        copy('To,', 'प्रति,'),
+        copy('The Cyber Bureau', 'साइबर ब्युरो'),
+        copy('Nepal Police', 'नेपाल प्रहरी'),
+        copy('Kathmandu, Nepal', 'काठमाडौं, नेपाल'),
         '',
+        `${copy('Subject', 'विषय')}: ${copy('Request to report a digital incident and seek assistance', 'डिजिटल घटनाको उजुरी तथा सहयोगका लागि अनुरोध')}`,
+        '',
+        copy('Respected Sir/Madam,', 'महोदय/महोदया,'),
+        '',
+        copy(
+          'I respectfully submit this complaint about a digital incident that affected me. My details and the incident information are provided below.',
+          'मलाई असर परेको डिजिटल घटनाबारे यो उजुरी विनम्रतापूर्वक पेश गर्दछु। मेरो विवरण र घटनासम्बन्धी जानकारी तल दिएको छु।'
+        ),
+        '',
+        `${copy('Applicant name', 'उजुरीकर्ताको नाम')}: ${applicantName || notProvided}`,
+        `${copy('Contact phone or email', 'सम्पर्क फोन वा इमेल')}: ${applicantContact || notProvided}`,
+        `${copy('District / municipality', 'जिल्ला / नगरपालिका')}: ${applicantLocation || notProvided}`,
+        '',
+        copy('Incident details', 'घटनाको विवरण'),
         `${copy('Approximate date and time', 'घटनाको अनुमानित मिति र समय')}: ${dateText}`,
         `${copy('Incident type', 'घटनाको प्रकार')}: ${incidentType}`,
+        `${copy('Platform or service', 'प्लेटफर्म वा सेवा')}: ${incidentPlatform || notProvided}`,
+        `${copy('Approximate financial loss', 'अनुमानित आर्थिक क्षति')}: ${incidentLoss || notProvided}`,
         '',
-        copy('What happened', 'के भयो'),
-        narrative || copy('No narrative supplied.', 'घटनाको विवरण दिइएको छैन।'),
+        copy('Description of what happened', 'के भएको थियो भन्ने विवरण'),
+        narrative,
         '',
-        copy('Evidence fingerprints (files remain on this device)', 'प्रमाण फाइलका फिङ्गरप्रिन्ट (फाइल यस उपकरणमै रहन्छन्)'),
+        copy('Steps already taken', 'पहिले नै चालिएका कदम'),
+        actionsTaken || notProvided,
+        '',
+        copy('Evidence references (fingerprints only; attach originals separately)', 'प्रमाण सन्दर्भ (फिङ्गरप्रिन्ट मात्र; मूल फाइल छुट्टै संलग्न गर्नुहोस्)'),
         evidenceText,
         '',
         copy(
-          'Keep original files unchanged. Contact the Cyber Bureau through its official channels to confirm how to submit a report.',
-          'मूल फाइल नबदल्नुहोस्। रिपोर्ट बुझाउने तरिका पुष्टि गर्न साइबर ब्युरोका आधिकारिक माध्यमबाट सम्पर्क गर्नुहोस्।'
+          'I request that the Cyber Bureau review this report and advise me on the appropriate next steps through its official process. I can provide original records through the official submission channel.',
+          'यो विवरण जाँच गरी आधिकारिक प्रक्रियाबाट उपयुक्त अर्को कदमबारे जानकारी दिन साइबर ब्युरोलाई अनुरोध गर्दछु। आधिकारिक माध्यमबाट मागिएमा म मूल प्रमाण उपलब्ध गराउन सक्छु।'
         ),
-        copy('Do not include passwords, OTPs, MPINs, or full payment card details.', 'पासवर्ड, OTP, MPIN वा पूरै भुक्तानी कार्ड विवरण समावेश नगर्नुहोस्।'),
-        `${copy('Draft created on this device', 'यस उपकरणमा मस्यौदा बनाइएको समय')}: ${new Date().toLocaleString(isNepali ? 'ne-NP' : 'en-NP')}`,
-      ].join('\n');
-      copyButton.disabled = false;
-      downloadButton.disabled = false;
-      hashStatus.textContent = copy('Draft prepared in this browser only.', 'मस्यौदा यस ब्राउजरमा मात्र तयार भयो।');
+        '',
+        copy('I confirm that the information above is true to the best of my knowledge.', 'माथि दिएको जानकारी मेरो जानकारीअनुसार सही रहेको पुष्टि गर्दछु।'),
+        '',
+        copy('Sincerely,', 'भवदीय,'),
+        '',
+      ];
+      const signatureLineIndex = letterLines.length;
+      const currentGeneration = ++draftGeneration;
+      letterLines.push(
+        signatureMarker,
+        applicantName || copy('[Your full name]', '[तपाईंको पूरा नाम]'),
+        `${copy('Contact', 'सम्पर्क')}: ${applicantContact || notProvided}`,
+        `${copy('Date', 'मिति')}: ${preparedDate}`,
+        '',
+        copy('Applicant-prepared draft. This is not a government-issued letter or proof that a complaint has been filed.', 'उजुरीकर्ताले तयार गरेको मस्यौदा। यो सरकारी निकायले जारी गरेको पत्र वा उजुरी दर्ता भएको प्रमाण होइन।'),
+      );
+      letterText = letterLines.join('\n');
+      output.replaceChildren();
+      if (signatureObjectUrl) URL.revokeObjectURL(signatureObjectUrl);
+      signatureObjectUrl = '';
+      if (signatureFile) {
+        signatureObjectUrl = URL.createObjectURL(signatureFile);
+        const signatureImage = document.createElement('img');
+        signatureImage.className = 'dp-report-signature-image';
+        signatureImage.alt = copy('Uploaded applicant signature', 'उजुरीकर्ताको अपलोड गरिएको हस्ताक्षर');
+        signatureImage.addEventListener('load', () => {
+          if (currentGeneration !== draftGeneration) return;
+          setReportActionsEnabled(true);
+          signatureStatus.textContent = copy(
+            'Signature photo is ready in the preview and print.',
+            'हस्ताक्षरको फोटो पूर्वावलोकन र प्रिन्टमा तयार छ।'
+          );
+        }, { once: true });
+        signatureImage.addEventListener('error', () => {
+          if (currentGeneration !== draftGeneration) return;
+          signatureStatus.textContent = copy(
+            'This browser could not open the selected photo. Choose a different image, such as JPEG or PNG.',
+            'यो ब्राउजरले छानिएको फोटो खोल्न सकेन। JPEG वा PNG जस्तो अर्को तस्बिर छान्नुहोस्।'
+          );
+          draftStatus.textContent = copy(
+            'The signature photo could not be loaded. The report actions are unavailable until you choose another image and recreate the draft.',
+            'हस्ताक्षरको फोटो लोड भएन। अर्को तस्बिर छानेर मस्यौदा पुनः नबनाएसम्म रिपोर्टका विकल्प उपलब्ध हुँदैनन्।'
+          );
+        }, { once: true });
+        signatureImage.src = signatureObjectUrl;
+        output.append(
+          document.createTextNode(letterLines.slice(0, signatureLineIndex).join('\n')),
+          signatureImage,
+          document.createTextNode(`\n\n${letterLines.slice(signatureLineIndex + 1).join('\n')}`)
+        );
+        signatureStatus.textContent = copy(
+          'Signature image included in the preview and print; text copies use a placeholder.',
+          'हस्ताक्षरको तस्बिर पूर्वावलोकन र प्रिन्टमा समावेश छ; टेक्स्ट प्रतिलिपिमा सङ्केत मात्र हुन्छ।'
+        );
+      } else {
+        output.textContent = letterText;
+        signatureStatus.textContent = '';
+      }
+      reportPaper.hidden = false;
+      output.hidden = false;
+      document.getElementById('reportEmpty').hidden = true;
+      setReportActionsEnabled(!signatureFile);
+      const preparedMessage = copy('Complaint letter draft prepared in this browser only.', 'उजुरी पत्रको मस्यौदा यस ब्राउजरमा मात्र तयार भयो।');
+      hashStatus.textContent = fingerprints.length
+        ? copy('Evidence fingerprints are ready.', 'प्रमाण फाइलका फिङ्गरप्रिन्ट तयार छन्।')
+        : '';
+      draftStatus.textContent = preparedMessage;
     });
 
     copyButton?.addEventListener('click', async () => {
       try {
-        await navigator.clipboard.writeText(output.value);
-        hashStatus.textContent = copy('Draft copied to clipboard.', 'मस्यौदा क्लिपबोर्डमा प्रतिलिपि गरियो।');
+        await navigator.clipboard.writeText(letterText);
+        draftStatus.textContent = copy('Letter copied to clipboard.', 'पत्र क्लिपबोर्डमा प्रतिलिपि गरियो।');
       } catch (error) {
-        hashStatus.textContent = `${copy('Clipboard access failed: ', 'क्लिपबोर्ड पहुँच असफल: ')}${error.message}`;
+        draftStatus.textContent = `${copy('Clipboard access failed: ', 'क्लिपबोर्ड पहुँच असफल: ')}${error.message}`;
       }
     });
 
     downloadButton?.addEventListener('click', () => {
-      const url = URL.createObjectURL(new Blob([output.value], { type: 'text/plain;charset=utf-8' }));
+      const url = URL.createObjectURL(new Blob([letterText], { type: 'text/plain;charset=utf-8' }));
       const anchor = document.createElement('a');
       anchor.href = url;
-      anchor.download = 'digital-prahari-report-draft.txt';
+      anchor.download = 'cyber-bureau-complaint-letter-draft.txt';
       document.body.append(anchor);
       anchor.click();
       anchor.remove();
       window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      draftStatus.textContent = copy('Letter downloaded.', 'पत्र डाउनलोड गरियो।');
+    });
+
+    printButton?.addEventListener('click', () => window.print());
+
+    emailButton?.addEventListener('click', (event) => {
+      if (emailButton.getAttribute('aria-disabled') === 'true') {
+        event.preventDefault();
+        return;
+      }
+      draftStatus.textContent = copy(
+        'Your email app should open. Attach the saved PDF and press Send there; nothing has been sent yet.',
+        'तपाईंको इमेल एप खुल्नुपर्छ। सुरक्षित गरेको PDF संलग्न गरी त्यहाँबाट पठाउनुहोस्; अहिलेसम्म केही पठाइएको छैन।'
+      );
     });
   }
 
   const mediaInput = document.getElementById('mediaFile');
   if (mediaInput) {
     let previewUrl = '';
+    let mediaSelection = 0;
+    const mediaFileSizeLimit = 50 * 1024 * 1024;
     const preview = document.getElementById('mediaPreview');
     const result = document.getElementById('mediaTriageResult');
     const setMediaMessage = (label, message) => {
@@ -352,15 +733,25 @@
       result.append(badge, description);
     };
     mediaInput.addEventListener('change', async () => {
+      const currentSelection = ++mediaSelection;
       const file = mediaInput.files?.[0];
-      if (!file) return;
       if (previewUrl) URL.revokeObjectURL(previewUrl);
-      previewUrl = URL.createObjectURL(file);
+      previewUrl = '';
       preview.replaceChildren();
+      if (!file) {
+        setMediaMessage(copy('WAITING FOR FILE', 'फाइल पर्खँदै'), copy('Select a media file to inspect it locally.', 'स्थानीय रूपमा जाँच्न मिडिया फाइल छान्नुहोस्।'));
+        return;
+      }
+      if (file.size > mediaFileSizeLimit) {
+        setMediaMessage(copy('FILE TOO LARGE', 'फाइल ठूलो भयो'), copy('Choose a media file no larger than 50 MB.', '५० MB वा सोभन्दा सानो मिडिया फाइल छान्नुहोस्।'));
+        return;
+      }
+      previewUrl = URL.createObjectURL(file);
       setMediaMessage(copy('BASIC REVIEW ONLY', 'आधारभूत समीक्षा मात्र'), copy('No AI or deepfake verdict is available.', 'AI वा deepfake निर्णय उपलब्ध छैन।'));
       try {
         const mime = file.type || copy('Unknown file type', 'अज्ञात फाइल प्रकार');
         const hash = await window.sha256File(file);
+        if (currentSelection !== mediaSelection) return;
         const metadata = document.createElement('div');
         metadata.className = 'dp-file-meta';
         const info = document.createElement('span');
@@ -374,11 +765,13 @@
           image.alt = copy('Local preview of selected image', 'छानिएको तस्बिरको स्थानीय पूर्वावलोकन');
           image.src = previewUrl;
           image.addEventListener('load', () => {
+            if (currentSelection !== mediaSelection) return;
             const dimensions = document.createElement('span');
             dimensions.textContent = `${copy('Image dimensions', 'तस्बिरको आकार')}: ${image.naturalWidth} × ${image.naturalHeight}`;
             metadata.append(dimensions);
           }, { once: true });
           image.addEventListener('error', () => {
+            if (currentSelection !== mediaSelection) return;
             const failure = document.createElement('span');
             failure.textContent = copy('The browser could not preview this image.', 'ब्राउजरले यो तस्बिर पूर्वावलोकन गर्न सकेन।');
             metadata.append(failure);
@@ -390,6 +783,7 @@
           video.preload = 'metadata';
           video.src = previewUrl;
           video.addEventListener('loadedmetadata', () => {
+            if (currentSelection !== mediaSelection) return;
             const duration = document.createElement('span');
             duration.textContent = `${copy('Duration', 'अवधि')}: ${Math.round(video.duration)} ${copy('seconds', 'सेकेन्ड')}`;
             metadata.append(duration);
@@ -400,10 +794,17 @@
           audio.controls = true;
           audio.preload = 'metadata';
           audio.src = previewUrl;
+          audio.addEventListener('loadedmetadata', () => {
+            if (currentSelection !== mediaSelection) return;
+            const duration = document.createElement('span');
+            duration.textContent = `${copy('Duration', 'अवधि')}: ${Math.round(audio.duration)} ${copy('seconds', 'सेकेन्ड')}`;
+            metadata.append(duration);
+          }, { once: true });
           preview.append(audio);
         }
         preview.append(metadata);
       } catch (error) {
+        if (currentSelection !== mediaSelection) return;
         setMediaMessage(copy('LOCAL CHECK FAILED', 'स्थानीय जाँच असफल'), `${copy('File inspection failed: ', 'फाइल जाँच असफल: ')}${error.message}`);
       }
     });
@@ -418,12 +819,22 @@
       { question: 'भुक्तानीको स्क्रिनसट देखियो। पैसा आएको पुष्टि कसरी गर्ने?', answers: ['स्क्रिनसटमा भर पर्ने', 'आफ्नो भुक्तानी एपको कारोबार इतिहास हेर्ने', 'पठाउने व्यक्तिले भनेको मान्ने'], correct: 1, why: 'आफ्नो खाताको आधिकारिक कारोबार इतिहास नै जाँच्नुहोस्।' },
       { question: 'सहायता भन्दै कल गर्ने व्यक्तिले AnyDesk स्थापना गर्न भन्यो।', answers: ['स्थापना गरेर फोन गर्नेको निर्देशन मान्ने', 'स्थापना नगर्ने र आधिकारिक सहायता माध्यममा आफैँ सम्पर्क गर्ने', 'फोन गर्ने व्यक्तिलाई MPIN पठाउने'], correct: 1, why: 'रिमोट पहुँच एपले फोन गर्ने व्यक्तिलाई तपाईंको उपकरण नियन्त्रण गर्न दिन सक्छ।' },
       { question: 'शङ्कास्पद सन्देश उजुरीका लागि सुरक्षित गर्ने सबैभन्दा राम्रो तरिका?', answers: ['मूल सन्देश र विवरण सुरक्षित राख्ने; पासवर्ड/OTP नपठाउने', 'प्रमाण मात्र मेटाउने', 'सबै सामाजिक सञ्जालमा सार्वजनिक गर्ने'], correct: 0, why: 'मूल प्रमाण सुरक्षित राख्नुहोस् र संवेदनशील लगइन विवरण साझा नगर्नुहोस्।' },
+      { question: 'सन्देशमा QR स्क्यान गरेर वालेट PIN लेखेपछि मात्र फिर्ता रकम पाइन्छ भनिएको छ। के गर्नुहुन्छ?', answers: ['QR स्क्यान गरी PIN राख्ने', 'लिंक नखोली आधिकारिक एपबाट फिर्ता पुष्टि गर्ने', 'आफ्नो OTP र PIN पठाउने'], correct: 1, why: 'फिर्ता रकम पुष्टि गर्न आधिकारिक एप आफैँ खोल्नुहोस्; QR वा लिंकमा PIN नराख्नुहोस्।' },
+      { question: 'क्याफेको सार्वजनिक Wi-Fi पोर्टलले बैंक पासवर्ड माग्छ। के गर्नुहुन्छ?', answers: ['पासवर्ड नदिने र सुरक्षित जडान वा मोबाइल डेटा प्रयोग गर्ने', 'लगइन गर्न बैंक पासवर्ड राख्ने', 'क्याफेका कर्मचारीलाई पासवर्ड पठाउने'], correct: 0, why: 'सार्वजनिक Wi-Fi पोर्टलमा बैंक वा वालेटको पासवर्ड कहिल्यै नराख्नुहोस्।' },
+      { question: 'तपाईंले नमागेको खाता लगइन कोड आयो। सुरक्षित कदम के हो?', answers: ['कोड पठाउनेलाई फिर्ता पठाउने', 'कोड गोप्य राख्ने र आधिकारिक एपबाट खाता सुरक्षा जाँच्ने', 'कोड सामाजिक सञ्जालमा राख्ने'], correct: 1, why: 'अचानक आएको कोड अरूलाई नदिनुहोस्; आधिकारिक एप वा वेबसाइटबाट सुरक्षा जाँच्नुहोस्।' },
+      { question: 'अन्तर्वार्ता पक्का गर्न जागिर दिने व्यक्तिले पहिले शुल्क तिर्न भन्यो। के गर्नुहुन्छ?', answers: ['शुल्क तिर्नुअघि कम्पनीको आधिकारिक माध्यमबाट पुष्टि गर्ने', 'तुरुन्त पैसा पठाउने', 'नागरिकता र बैंक विवरण पठाउने'], correct: 0, why: 'सन्देशमा दिइएको सम्पर्कमा निर्भर नभई कम्पनीको आधिकारिक सम्पर्कबाट अवसर पुष्टि गर्नुहोस्।' },
+      { question: 'अनलाइन खाताका लागि सुरक्षित पासवर्ड छान्ने राम्रो तरिका कुन हो?', answers: ['सबै खातामा एउटै छोटो पासवर्ड राख्ने', 'लामो, फरक पासफ्रेज प्रयोग गरी पासवर्ड म्यानेजरमा राख्ने', 'नाम र जन्ममिति जोड्ने'], correct: 1, why: 'हरेक खाताका लागि लामो र फरक पासवर्ड प्रयोग गर्नुहोस्; पासवर्ड म्यानेजरले सुरक्षित राख्न मद्दत गर्छ।' },
     ] : [
       { question: 'A caller claiming to be support asks for your OTP and MPIN. What do you do?', answers: ['Share them with the caller', 'End the call and contact the service through its official app or number', 'Share just one OTP first'], correct: 1, why: 'Legitimate services do not ask you to disclose OTPs or MPINs over a call or chat.' },
       { question: 'An eSewa KYC message contains an unfamiliar link. What is safest?', answers: ['Open it and sign in', 'Forward it to others to ask', 'Open the official app yourself and check for an alert'], correct: 2, why: 'Check through the official app you already use, not a link in an unsolicited message.' },
       { question: 'Someone sends a payment screenshot. How do you confirm the money arrived?', answers: ['Trust the screenshot', 'Check the transaction history in your own payment app', 'Take the sender’s word for it'], correct: 1, why: 'Verify payment in your own official account transaction history.' },
       { question: 'A caller offering support asks you to install AnyDesk.', answers: ['Install it and follow their instructions', 'Do not install it; contact support through an official channel yourself', 'Send the caller your MPIN'], correct: 1, why: 'Remote-access apps can allow a caller to control your device.' },
       { question: 'What is a safer way to preserve a suspicious message for reporting?', answers: ['Keep the original message and details; never share passwords or OTPs', 'Delete all evidence', 'Post everything publicly on social media'], correct: 0, why: 'Preserve original evidence and do not expose sensitive login information.' },
+      { question: 'A message says to scan a QR code and enter your wallet PIN to receive a refund. What should you do?', answers: ['Scan it and enter your PIN', 'Open the official app yourself to check the refund', 'Send the sender your OTP and PIN'], correct: 1, why: 'Check refunds in the official app; never enter a PIN on an unsolicited QR page or link.' },
+      { question: 'A cafe public Wi-Fi portal asks for your bank password. What is safest?', answers: ['Do not enter it; use a trusted connection or mobile data', 'Enter it to get online', 'Send it to the cafe staff'], correct: 0, why: 'Never enter bank or wallet passwords into a public Wi-Fi sign-in page.' },
+      { question: 'You receive a login code that you did not request. What should you do?', answers: ['Send the code back to the person who asks', 'Keep it secret and check account security through the official app', 'Post it on social media'], correct: 1, why: 'Never share unexpected codes; review your account using its official app or site.' },
+      { question: 'A recruiter asks for an upfront fee to confirm a job interview. What is safest?', answers: ['Verify the offer through the employer’s official contact before paying', 'Send the money right away', 'Send your ID and bank details'], correct: 0, why: 'Verify job offers independently through an official contact, not details in the message.' },
+      { question: 'What is a safer way to create passwords for your online accounts?', answers: ['Reuse one short password everywhere', 'Use a long, unique passphrase and store it in a password manager', 'Combine your name and birth date'], correct: 1, why: 'Use a long, unique password for each account; a password manager can help keep them safe.' },
     ];
     const questionOutput = document.getElementById('quizQuestion');
     const answersOutput = document.getElementById('quizAnswers');
@@ -432,15 +843,23 @@
     const scoreOutput = document.getElementById('quizScore');
     const nextButton = document.getElementById('quizNext');
     const complete = document.getElementById('quizComplete');
+    const resultOutput = document.getElementById('quizResult');
+    const restartButton = document.getElementById('quizRestart');
+    const progressTrack = document.getElementById('quizProgressTrack');
+    const progressBar = document.getElementById('quizProgressBar');
     let current = 0;
     let score = 0;
     const renderQuestion = () => {
       const item = questions[current];
       progressOutput.textContent = copy(`Question ${current + 1} of ${questions.length}`, `प्रश्न ${current + 1} / ${questions.length}`);
+      progressTrack.setAttribute('aria-valuenow', String(current + 1));
+      progressBar.style.width = `${((current + 1) / questions.length) * 100}%`;
       questionOutput.textContent = item.question;
       feedback.textContent = '';
       scoreOutput.textContent = copy(`Correct answers: ${score}`, `सही उत्तर: ${score}`);
       nextButton.disabled = true;
+      nextButton.hidden = false;
+      complete.hidden = true;
       nextButton.textContent = current === questions.length - 1 ? copy('See results', 'नतिजा हेर्नुहोस्') : copy('Next question', 'अर्को प्रश्न');
       answersOutput.replaceChildren();
       item.answers.forEach((answer, index) => {
@@ -478,7 +897,18 @@
       scoreOutput.textContent = '';
       nextButton.hidden = true;
       complete.hidden = false;
-      complete.textContent = copy(`You got ${score} out of ${questions.length}. Keep verifying through official channels and never share OTPs.`, `तपाईंले ${questions.length} मध्ये ${score} सही गर्नुभयो। आधिकारिक माध्यमबाट जाँच गर्नुहोस् र OTP कहिल्यै नदिनुहोस्।`);
+      const resultMessage = score >= 8
+        ? copy('Excellent work. Keep using official channels and protecting your accounts.', 'उत्कृष्ट। आधिकारिक माध्यम प्रयोग गर्नुहोस् र आफ्ना खाता सुरक्षित राख्नुहोस्।')
+        : score >= 5
+          ? copy('Good practice. Review the explanations and keep building safe habits.', 'राम्रो अभ्यास। व्याख्या पढ्नुहोस् र सुरक्षित बानी विकास गर्दै जानुहोस्।')
+          : copy('Keep practicing. Review each explanation and try again.', 'अभ्यास जारी राख्नुहोस्। हरेक व्याख्या पढेर फेरि प्रयास गर्नुहोस्।');
+      resultOutput.textContent = copy(`Your score: ${score} out of ${questions.length}.`, `तपाईंको स्कोर: ${questions.length} मध्ये ${score}।`) + ` ${resultMessage}`;
+    });
+    restartButton.addEventListener('click', () => {
+      current = 0;
+      score = 0;
+      renderQuestion();
+      questionOutput.focus();
     });
     renderQuestion();
   }

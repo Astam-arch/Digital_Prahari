@@ -1,12 +1,12 @@
 <?php
-$pageTitle = 'AI Media Triage — Digital Prahari';
+$pageTitle = 'Media Evidence Triage — Digital Prahari';
 require __DIR__ . '/includes/header.php';
 ?>
 <section class="dp-page dp-container dp-narrow">
   <div class="dp-page-heading">
     <span class="dp-eyebrow"><?= htmlspecialchars(dp_t('MEDIA EVIDENCE REVIEW', 'मिडिया प्रमाण समीक्षा'), ENT_QUOTES, 'UTF-8') ?></span>
-    <h1><?= htmlspecialchars(dp_t('AI media triage', 'AI मिडिया प्रारम्भिक जाँच'), ENT_QUOTES, 'UTF-8') ?></h1>
-    <p><?= htmlspecialchars(dp_t('A privacy-first triage prototype for suspicious images, audio, and video. No deepfake model runs here; a file fingerprint cannot prove whether media is genuine.', 'शङ्कास्पद तस्बिर, अडियो र भिडियोका लागि गोपनीयता प्राथमिकता भएको प्रोटोटाइप। यहाँ deepfake मोडेल चल्दैन; फाइल फिङ्गरप्रिन्टले मिडिया वास्तविक हो कि होइन प्रमाणित गर्दैन।'), ENT_QUOTES, 'UTF-8') ?></p>
+    <h1><?= htmlspecialchars(dp_t('Media evidence triage', 'मिडिया प्रमाण प्रारम्भिक जाँच'), ENT_QUOTES, 'UTF-8') ?></h1>
+    <p><?= htmlspecialchars(dp_t('Inspect supported images, audio, and video locally. No AI/deepfake model runs here; a file fingerprint and metadata cannot prove whether media is genuine.', 'समर्थित तस्बिर, अडियो र भिडियो यसै उपकरणमा जाँच्नुहोस्। यहाँ AI/deepfake मोडेल चल्दैन; फाइल फिङ्गरप्रिन्ट र मेटाडेटाले मिडिया वास्तविक हो कि होइन प्रमाणित गर्दैन।'), ENT_QUOTES, 'UTF-8') ?></p>
   </div>
   <div class="dp-workspace-grid">
     <section class="dp-card dp-panel">
@@ -14,7 +14,7 @@ require __DIR__ . '/includes/header.php';
       <label class="dp-dropzone" for="mediaFile">
         <span class="dp-drop-icon" aria-hidden="true">↑</span>
         <strong><?= htmlspecialchars(dp_t('Choose image, audio, or video', 'तस्बिर, अडियो वा भिडियो छान्नुहोस्'), ENT_QUOTES, 'UTF-8') ?></strong>
-        <small><?= htmlspecialchars(dp_t('No file is sent to the server', 'फाइल सर्भरमा पठाइँदैन'), ENT_QUOTES, 'UTF-8') ?></small>
+        <small><?= htmlspecialchars(dp_t('Up to 50 MB · no file is sent to the server', '५० MB सम्म · फाइल सर्भरमा पठाइँदैन'), ENT_QUOTES, 'UTF-8') ?></small>
       </label>
       <input class="dp-sr-only" type="file" id="mediaFile" accept="image/*,audio/*,video/*">
       <div id="mediaPreview" class="dp-media-preview" aria-live="polite"></div>

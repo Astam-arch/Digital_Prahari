@@ -69,8 +69,9 @@ function analyze_scam_input(string $text, string $officialDomain, string $lang =
         $flags[] = $messages['call'];
     }
 
-    preg_match_all('~(?:https?://|www\.)[^\s<>"\']+|(?<![\w@])(?:[a-z0-9-]+\.)+(?:com\.np|org\.np|gov\.np|com|net|org|xyz|info|online|site|app|io)(?:/[^\s<>"\']*)?~i', $text, $matches);
+    preg_match_all('~(?:https?://|www\.)[^\s<>"\']+|(?<![\w@])(?:\d{1,3}(?:\.\d{1,3}){3}|(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63})(?:/[^\s<>"\']*)?~i', $text, $matches);
     $domains = [];
+    $seenLinks = [];
     foreach ($matches[0] as $candidate) {
         $candidate = rtrim($candidate, ".,;:!?)\]}");
         $url = preg_match('~^https?://~i', $candidate) ? $candidate : 'https://' . $candidate;
@@ -78,9 +79,15 @@ function analyze_scam_input(string $text, string $officialDomain, string $lang =
         if (!is_string($host)) {
             continue;
         }
-        $host = strtolower(preg_replace('/^www\./i', '', $host));
+        $host = strtolower(preg_replace('/^www\./i', '', trim($host, '[]')));
+        $scheme = strtolower((string) parse_url($url, PHP_URL_SCHEME));
+        $linkKey = $scheme . '://' . $host;
+        if (isset($seenLinks[$linkKey])) {
+            continue;
+        }
+        $seenLinks[$linkKey] = true;
         $isOfficial = $host === $officialDomain || substr($host, -strlen('.' . $officialDomain)) === '.' . $officialDomain;
-        $isSecure = strtolower((string) parse_url($url, PHP_URL_SCHEME)) === 'https';
+        $isSecure = $scheme === 'https';
         $looksLikeIp = filter_var($host, FILTER_VALIDATE_IP) !== false;
         $hasPunycode = strpos($host, 'xn--') !== false;
         $domains[] = [
@@ -99,7 +106,7 @@ function analyze_scam_input(string $text, string $officialDomain, string $lang =
     }
 
     $score = min(100, $score);
-    $level = $score >= 60 ? 'HIGH' : ($score >= 25 ? 'MEDIUM' : 'LOW');
+    $level = $score === 0 ? 'NONE' : ($score >= 60 ? 'HIGH' : ($score >= 25 ? 'MEDIUM' : 'LOW'));
 
     return [
         'score' => $score,

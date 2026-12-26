@@ -13,7 +13,7 @@ require __DIR__ . '/includes/header.php';
     <section class="dp-card dp-panel">
       <div class="dp-panel-title">
         <span class="dp-icon" aria-hidden="true">⌁</span>
-        <div><h2><?= htmlspecialchars(dp_t('Inspect a message', 'सन्देश जाँच्नुहोस्'), ENT_QUOTES, 'UTF-8') ?></h2><p><?= htmlspecialchars(dp_t('Paste SMS, chat text, or a URL. It is not saved.', 'SMS, च्याट वा URL राख्नुहोस्। यो सुरक्षित गरिँदैन।'), ENT_QUOTES, 'UTF-8') ?></p></div>
+        <div><h2><?= htmlspecialchars(dp_t('Inspect a message', 'सन्देश जाँच्नुहोस्'), ENT_QUOTES, 'UTF-8') ?></h2><p><?= htmlspecialchars(dp_t('The text is sent to this app server for pattern-based analysis, then discarded; it is not saved. No live threat-intelligence lookup is performed.', 'ढाँचा-आधारित विश्लेषणका लागि सन्देश यस एपको सर्भरमा पठाइन्छ र त्यसपछि हटाइन्छ; सुरक्षित गरिँदैन। प्रत्यक्ष खतरा-जानकारी खोजिँदैन।'), ENT_QUOTES, 'UTF-8') ?></p></div>
       </div>
       <div class="dp-stack">
         <label for="analyzerInput"><?= htmlspecialchars(dp_t('Suspicious message or link', 'शङ्कास्पद सन्देश वा लिङ्क'), ENT_QUOTES, 'UTF-8') ?></label>
@@ -29,7 +29,7 @@ require __DIR__ . '/includes/header.php';
       </div>
       <div class="dp-upload-box">
         <strong><?= htmlspecialchars(dp_t('QR, payment slip, or screenshot', 'QR, भुक्तानी रसिद वा स्क्रिनसट'), ENT_QUOTES, 'UTF-8') ?></strong>
-        <p><?= htmlspecialchars(dp_t('Choose an image for a local SHA-256 fingerprint. No OCR or payment verification is performed.', 'स्थानीय SHA-256 फिङ्गरप्रिन्टका लागि तस्बिर छान्नुहोस्। OCR वा भुक्तानी प्रमाणीकरण हुँदैन।'), ENT_QUOTES, 'UTF-8') ?></p>
+        <p><?= htmlspecialchars(dp_t('Choose an image up to 25 MB for a local SHA-256 fingerprint only. QR codes are not decoded, text is not read, and payments are not verified.', 'स्थानीय SHA-256 फिङ्गरप्रिन्टका लागि २५ MB सम्मको तस्बिर छान्नुहोस्। QR कोड पढिँदैन, अक्षर निकालिँदैन र भुक्तानी प्रमाणीकरण हुँदैन।'), ENT_QUOTES, 'UTF-8') ?></p>
         <label class="dp-btn dp-btn-ghost dp-file-label" for="slipFile"><?= htmlspecialchars(dp_t('Choose image', 'तस्बिर छान्नुहोस्'), ENT_QUOTES, 'UTF-8') ?></label>
         <input class="dp-sr-only" type="file" id="slipFile" accept="image/*">
         <div class="dp-file-result dp-muted dp-small" id="slipFileResult" aria-live="polite"></div>
@@ -39,7 +39,7 @@ require __DIR__ . '/includes/header.php';
     <section class="dp-card dp-panel dp-results-panel">
       <div class="dp-panel-title">
         <span class="dp-icon dp-icon-purple" aria-hidden="true">◉</span>
-        <div><h2><?= htmlspecialchars(dp_t('Threat signals', 'जोखिम सङ्केत'), ENT_QUOTES, 'UTF-8') ?></h2><p><?= htmlspecialchars(dp_t('Local guidance for Nepal-focused scams', 'नेपाल केन्द्रित स्क्यामका लागि स्थानीय सुझाव'), ENT_QUOTES, 'UTF-8') ?></p></div>
+        <div><h2><?= htmlspecialchars(dp_t('Threat signals', 'जोखिम सङ्केत'), ENT_QUOTES, 'UTF-8') ?></h2><p><?= htmlspecialchars(dp_t('Pattern-based indicators; no live reputation check', 'ढाँचा-आधारित सङ्केत; प्रत्यक्ष प्रतिष्ठा जाँच होइन'), ENT_QUOTES, 'UTF-8') ?></p></div>
       </div>
       <div class="dp-risk-card" id="analysisResult" aria-live="polite">
         <span class="dp-risk dp-risk-low"><?= htmlspecialchars(dp_t('READY', 'तयार'), ENT_QUOTES, 'UTF-8') ?></span>

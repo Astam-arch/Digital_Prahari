@@ -36,7 +36,7 @@ require __DIR__ . '/includes/header.php';
   <div class="dp-page-heading">
     <span class="dp-eyebrow"><?= htmlspecialchars(dp_t('RESTRICTED ACCESS', 'सीमित पहुँच'), ENT_QUOTES, 'UTF-8') ?></span>
     <h1><?= htmlspecialchars(dp_t('Admin gateway', 'एडमिन गेटवे'), ENT_QUOTES, 'UTF-8') ?></h1>
-    <p><?= htmlspecialchars(dp_t('Sign in to access organizer tools. This demo does not store accounts in a database.', 'आयोजकका उपकरण प्रयोग गर्न साइन इन गर्नुहोस्। यस डेमोले खाताहरू डेटाबेसमा राख्दैन।'), ENT_QUOTES, 'UTF-8') ?></p>
+    <p><?= htmlspecialchars(dp_t('This checks the configured administrator password and starts a session. No admin dashboard or organizer controls are currently available.', 'यसले कन्फिगर गरिएको एडमिन पासवर्ड जाँच्छ र सत्र सुरु गर्छ। हाल कुनै एडमिन ड्यासबोर्ड वा आयोजक नियन्त्रण उपलब्ध छैन।'), ENT_QUOTES, 'UTF-8') ?></p>
   </div>
   <section class="dp-card">
     <?php if ($error !== ''): ?>

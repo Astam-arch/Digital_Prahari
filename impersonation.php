@@ -6,10 +6,10 @@ require __DIR__ . '/includes/header.php';
   <div class="dp-page-heading">
     <span class="dp-eyebrow"><?= htmlspecialchars(dp_t('PROFILE & BRAND SAFETY', 'प्रोफाइल र ब्रान्ड सुरक्षा'), ENT_QUOTES, 'UTF-8') ?></span>
     <h1><?= htmlspecialchars(dp_t('Impersonation check', 'प्रतिरूपण जाँच'), ENT_QUOTES, 'UTF-8') ?></h1>
-    <p><?= htmlspecialchars(dp_t('Review a suspicious profile, page, or message for warning signs. This check cannot confirm who owns an account.', 'शङ्कास्पद प्रोफाइल, पेज वा सन्देशका चेतावनी संकेत हेर्नुहोस्। यस जाँचले खाताको मालिक पुष्टि गर्न सक्दैन।'), ENT_QUOTES, 'UTF-8') ?></p>
+    <p><?= htmlspecialchars(dp_t('Review a suspicious profile, page, or message for local warning signs. This does not query social platforms or confirm who owns an account; any comparison uses only the reference you enter.', 'स्थानीय चेतावनी सङ्केतका लागि शङ्कास्पद प्रोफाइल, पेज वा सन्देश हेर्नुहोस्। यसले सामाजिक प्लेटफर्म जाँच्दैन वा खाताको मालिक पुष्टि गर्दैन; तुलना तपाईंले दिएको सन्दर्भमा मात्र आधारित हुन्छ।'), ENT_QUOTES, 'UTF-8') ?></p>
   </div>
   <section class="dp-card dp-panel">
-    <div class="dp-panel-title"><span class="dp-icon" aria-hidden="true">◎</span><div><h2><?= htmlspecialchars(dp_t('Compare identity signals', 'पहिचान सङ्केत तुलना'), ENT_QUOTES, 'UTF-8') ?></h2><p><?= htmlspecialchars(dp_t('Information is evaluated in your browser and is not stored.', 'जानकारी तपाईंको ब्राउजरमा जाँचिन्छ र सुरक्षित गरिँदैन।'), ENT_QUOTES, 'UTF-8') ?></p></div></div>
+    <div class="dp-panel-title"><span class="dp-icon" aria-hidden="true">◎</span><div><h2><?= htmlspecialchars(dp_t('Review warning signs', 'चेतावनी सङ्केत समीक्षा'), ENT_QUOTES, 'UTF-8') ?></h2><p><?= htmlspecialchars(dp_t('A local pattern check only. A result with no warning signs is still unverified.', 'स्थानीय ढाँचा जाँच मात्र। चेतावनी सङ्केत नभएको नतिजा पनि पुष्टि भएको होइन।'), ENT_QUOTES, 'UTF-8') ?></p></div></div>
     <div class="dp-stack">
       <label for="claimedName"><?= htmlspecialchars(dp_t('Claimed person, organization, or service', 'दाबी गरिएको व्यक्ति, संस्था वा सेवा'), ENT_QUOTES, 'UTF-8') ?></label>
       <input id="claimedName" type="text" maxlength="120" placeholder="eSewa / Khalti / Nepal Police">
