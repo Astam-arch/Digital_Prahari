@@ -31,12 +31,6 @@ $copyMap = [
         'sample_btn' => 'Load Nepal Sample',
         'check_btn' => 'Check Risk',
         'result_idle' => 'Enter text or click "Load Nepal Sample" to test risk signals.',
-        'f1_title' => 'Bilingual Scam Guard',
-        'f1_desc' => 'Flags lookalike domains, urgency bait, and OTP/MPIN requests across Nepali and English alerts.',
-        'f2_title' => '60-Second Freeze & Report',
-        'f2_desc' => 'Guided evidence checklist, SHA-256 file hashing, and Cyber Bureau draft summary (flagging only, not legal proof).',
-        'f3_title' => 'Student Safety Quiz',
-        'f3_desc' => 'Practice real Nepal scenarios—fake KYC calls, edited payment slips, and cloned profiles.',
         'helpline_title' => 'Nepal Police Cyber Bureau Reference',
         'disclaimer' => 'Note: Digital Prahari flags possible impersonation and organizes evidence—it does not verify legal account ownership or auto-file complaints.',
         'advice' => 'Action: Never share OTP/MPIN. Freeze wallet/card immediately if funds moved.',
@@ -56,12 +50,6 @@ $copyMap = [
         'sample_btn' => 'नेपाल नमुना राख्नुहोस्',
         'check_btn' => 'जोखिम जाँच्नुहोस्',
         'result_idle' => 'सन्देश टाँस्नुहोस् वा "नेपाल नमुना राख्नुहोस्" थिच्नुहोस्।',
-        'f1_title' => 'द्विभाषी स्क्याम गार्ड',
-        'f1_desc' => 'नक्कली डोमेन, तुरुन्त डर देखाउने शब्द र OTP/MPIN माग पहिचान गर्छ।',
-        'f2_title' => 'तत्काल फ्रिज र रिपोर्ट',
-        'f2_desc' => 'प्रमाण सूची, SHA-256 ह्यास र साइबर ब्युरो मस्यौदा (शङ्का मात्र जनाउने, कानुनी प्रमाण होइन)।',
-        'f3_title' => 'विद्यार्थी सुरक्षा क्विज',
-        'f3_desc' => 'नक्कली KYC कल, सम्पादित बिल र क्लोन प्रोफाइलका वास्तविक अभ्यास।',
         'helpline_title' => 'नेपाल प्रहरी साइबर ब्युरो सम्पर्क',
         'disclaimer' => 'सूचना: Digital Prahari ले सम्भावित प्रतिरूपण जनाउँछ र प्रमाण मिलाउँछ—यसले कानुनी स्वामित्व प्रमाणित गर्दैन।',
         'advice' => 'सल्लाह: OTP वा MPIN कहिल्यै नदिनुहोस्। रकम गएको भए वालेट/बैंक तुरुन्त लक गर्नुहोस्।',
@@ -92,6 +80,59 @@ if ($hasSharedLayout) {
 <body>
 <?php } ?>
 
+<?php
+$serviceModules = [
+    [
+        'number' => '01',
+        'icon' => '⌕',
+        'title' => 'CyberShield',
+        'description' => dp_t('Scam messages and lookalike URL checks', 'स्क्याम सन्देश र नक्कली URL जाँच'),
+        'href' => 'analyzer.php',
+    ],
+    [
+        'number' => '02',
+        'icon' => '◎',
+        'title' => 'Digital Rakshak',
+        'description' => dp_t('Warning signs for fake profiles and brands', 'नक्कली प्रोफाइल र ब्रान्डका चेतावनी सङ्केत'),
+        'href' => 'impersonation.php',
+    ],
+    [
+        'number' => '03',
+        'icon' => '▤',
+        'title' => 'ScamSathi',
+        'description' => dp_t('Private evidence fingerprints and report drafts', 'निजी प्रमाण फिङ्गरप्रिन्ट र रिपोर्ट मस्यौदा'),
+        'href' => 'report.php',
+    ],
+    [
+        'number' => '04',
+        'icon' => '◈',
+        'title' => 'DeepFake Shield',
+        'description' => dp_t('Local media metadata review, not an AI verdict', 'स्थानीय मिडिया मेटाडेटा समीक्षा, AI निर्णय होइन'),
+        'href' => 'media.php',
+    ],
+    [
+        'number' => '05',
+        'icon' => '✧',
+        'title' => 'CyberClass',
+        'description' => dp_t('Practice safer choices in Nepal-focused scenarios', 'नेपाल केन्द्रित परिदृश्यबाट सुरक्षित निर्णय अभ्यास'),
+        'href' => 'quiz.php',
+    ],
+    [
+        'number' => '06',
+        'icon' => '⌁',
+        'title' => 'WiFi Guardian',
+        'description' => dp_t('Practical network safety guidance', 'नेटवर्क सुरक्षाका व्यावहारिक सुझाव'),
+        'coming_soon' => true,
+    ],
+    [
+        'number' => '07',
+        'icon' => '▣',
+        'title' => 'OTP Guardian',
+        'description' => dp_t('OTP, MPIN, and suspicious-call safety', 'OTP, MPIN र शङ्कास्पद कलबाट सुरक्षा'),
+        'href' => 'analyzer.php',
+    ],
+];
+?>
 <section class="dp-hero">
   <div class="dp-container dp-hero-grid">
     <div>
@@ -114,7 +155,7 @@ if ($hasSharedLayout) {
       <textarea id="dpQuickInput" rows="4" placeholder="<?= htmlspecialchars($copy['quick_placeholder'], ENT_QUOTES, 'UTF-8') ?>"></textarea>
       <div class="dp-row-between">
         <button type="button" class="dp-btn dp-btn-primary" id="dpCheckBtn"><?= htmlspecialchars($copy['check_btn'], ENT_QUOTES, 'UTF-8') ?></button>
-        <a class="dp-link" href="analyzer.php?lang=<?= htmlspecialchars($lang, ENT_QUOTES, 'UTF-8') ?>">OCR / Slip &rarr;</a>
+        <a class="dp-link" href="analyzer.php?lang=<?= htmlspecialchars($lang, ENT_QUOTES, 'UTF-8') ?>">QR / Slip Guard &rarr;</a>
       </div>
       <div id="dpQuickResult" class="dp-result" aria-live="polite">
         <span class="dp-risk dp-risk-low">READY</span>
@@ -125,19 +166,37 @@ if ($hasSharedLayout) {
 </section>
 
 <section class="dp-section dp-container">
-  <div class="dp-grid-3">
-    <article class="dp-card">
-      <h3><?= htmlspecialchars($copy['f1_title'], ENT_QUOTES, 'UTF-8') ?></h3>
-      <p><?= htmlspecialchars($copy['f1_desc'], ENT_QUOTES, 'UTF-8') ?></p>
-    </article>
-    <article class="dp-card">
-      <h3><?= htmlspecialchars($copy['f2_title'], ENT_QUOTES, 'UTF-8') ?></h3>
-      <p><?= htmlspecialchars($copy['f2_desc'], ENT_QUOTES, 'UTF-8') ?></p>
-    </article>
-    <article class="dp-card">
-      <h3><?= htmlspecialchars($copy['f3_title'], ENT_QUOTES, 'UTF-8') ?></h3>
-      <p><?= htmlspecialchars($copy['f3_desc'], ENT_QUOTES, 'UTF-8') ?></p>
-    </article>
+  <div class="dp-ecosystem-heading">
+    <div>
+      <span class="dp-eyebrow"><?= htmlspecialchars(dp_t('ONE PLATFORM · SEVEN CONNECTED SERVICES', 'एउटै प्लेटफर्म · सात जोडिएका सेवाहरू'), ENT_QUOTES, 'UTF-8') ?></span>
+      <h2><?= htmlspecialchars(dp_t('Digital safety, all in one place.', 'डिजिटल सुरक्षा, एउटै ठाउँमा।'), ENT_QUOTES, 'UTF-8') ?></h2>
+    </div>
+    <p><?= htmlspecialchars(dp_t('Detect. Prevent. Report. Educate.', 'पहिचान। रोकथाम। रिपोर्ट। शिक्षा।'), ENT_QUOTES, 'UTF-8') ?></p>
+  </div>
+  <div class="dp-service-grid">
+    <?php foreach ($serviceModules as $module): ?>
+      <?php $isComingSoon = !empty($module['coming_soon']); ?>
+      <?php if (!$isComingSoon): ?>
+        <a class="dp-service-card" href="<?= htmlspecialchars($module['href'] . '?lang=' . $lang, ENT_QUOTES, 'UTF-8') ?>">
+      <?php else: ?>
+        <article class="dp-service-card is-coming-soon" aria-label="<?= htmlspecialchars($module['title'] . ', ' . dp_t('coming soon', 'चाँडै आउँदैछ'), ENT_QUOTES, 'UTF-8') ?>">
+      <?php endif; ?>
+        <div class="dp-service-card-top">
+          <span class="dp-service-icon" aria-hidden="true"><?= htmlspecialchars($module['icon'], ENT_QUOTES, 'UTF-8') ?></span>
+          <span class="dp-service-number"><?= htmlspecialchars($module['number'], ENT_QUOTES, 'UTF-8') ?></span>
+        </div>
+        <h3><?= htmlspecialchars($module['title'], ENT_QUOTES, 'UTF-8') ?></h3>
+        <p><?= htmlspecialchars($module['description'], ENT_QUOTES, 'UTF-8') ?></p>
+        <div class="dp-service-action">
+          <span><?= htmlspecialchars($isComingSoon ? dp_t('COMING SOON', 'चाँडै आउँदैछ') : dp_t('OPEN SERVICE', 'सेवा खोल्नुहोस्'), ENT_QUOTES, 'UTF-8') ?></span>
+          <?php if (!$isComingSoon): ?><span aria-hidden="true">↗</span><?php endif; ?>
+        </div>
+      <?php if (!$isComingSoon): ?>
+        </a>
+      <?php else: ?>
+        </article>
+      <?php endif; ?>
+    <?php endforeach; ?>
   </div>
 
   <aside class="dp-card dp-helpline">
