@@ -320,7 +320,7 @@
         const isHttpLink = domain.scheme === 'http';
         const isOtherScheme = !['https', 'http', 'unspecified'].includes(domain.scheme);
         const isReachable = check.status === 'reachable' && domain.scheme === 'https';
-        const isWarning = domain.platform_lookalike || isHttpLink || isOtherScheme
+        const isWarning = domain.platform_lookalike || domain.url_userinfo || domain.temporary_tunnel_host || isHttpLink || isOtherScheme
           || ['dns_unresolved', 'no_public_address', 'tls_unverified', 'https_unreachable'].includes(check.status);
         const row = document.createElement('div');
         row.className = `dp-domain-row ${isWarning ? 'dp-domain-warning' : isReachable ? 'dp-domain-online' : 'dp-domain-unknown'}`;
@@ -345,6 +345,16 @@
             `Possible ${domain.platform_name} impersonation: this hostname is outside its known official domains`,
             `सम्भावित ${domain.platform_name} प्रतिरूपण: यो होस्टनाम ज्ञात आधिकारिक डोमेनबाहिर छ`
           )
+          : domain.url_userinfo
+          ? copy(
+            'Suspicious URL format: text before @ can disguise the actual hostname.',
+            'शङ्कास्पद URL ढाँचा: @ अघिको पाठले वास्तविक होस्टनाम लुकाउन सक्छ।'
+          )
+          : domain.temporary_tunnel_host
+          ? copy(
+            'Unverified temporary tunnel hostname; its operator is not established by this check.',
+            'अप्रमाणित अस्थायी टनेल होस्टनाम; यो जाँचले यसको सञ्चालक पुष्टि गर्दैन।'
+          )
           : isHttpLink
           ? copy('NOT SECURE: this link uses unencrypted HTTP', 'सुरक्षित छैन: यो लिङ्कले इन्क्रिप्ट नगरिएको HTTP प्रयोग गर्छ')
           : isOtherScheme
@@ -360,7 +370,12 @@
         if (domain.platform_name) {
           const platformStatus = document.createElement('small');
           platformStatus.className = `dp-domain-platform ${domain.official_platform_domain ? 'is-known' : 'is-lookalike'}`;
-          platformStatus.textContent = domain.official_platform_domain
+          platformStatus.textContent = domain.official_platform_domain && domain.scheme === 'https' && check.status === 'reachable'
+            ? copy(
+              `Known official ${domain.platform_name} domain; TLS certificate is valid. This verifies the connection, not the content.`,
+              `ज्ञात आधिकारिक ${domain.platform_name} डोमेन; TLS प्रमाणपत्र मान्य छ। यसले जडान प्रमाणित गर्छ, सामग्री होइन।`
+            )
+            : domain.official_platform_domain
             ? copy(
               `Known ${domain.platform_name} platform domain; this does not verify its page, profile, message, or redirect.`,
               `ज्ञात ${domain.platform_name} प्लेटफर्म डोमेन; यसले पृष्ठ, प्रोफाइल, सन्देश वा रिडाइरेक्ट प्रमाणित गर्दैन।`
@@ -370,6 +385,24 @@
               `${domain.platform_name} नाम ज्ञात आधिकारिक डोमेनबाहिरको होस्टनाममा देखिन्छ।`
             );
           details.append(platformStatus);
+        }
+        if (domain.url_userinfo) {
+          const userInfoWarning = document.createElement('small');
+          userInfoWarning.className = 'dp-domain-signal-warning';
+          userInfoWarning.textContent = copy(
+            'Text before @ is not the host. The actual hostname is shown above.',
+            '@ अघिको पाठ होस्ट होइन। वास्तविक होस्टनाम माथि देखाइएको छ।'
+          );
+          details.append(userInfoWarning);
+        }
+        if (domain.temporary_tunnel_host) {
+          const tunnelWarning = document.createElement('small');
+          tunnelWarning.className = 'dp-domain-signal-warning';
+          tunnelWarning.textContent = copy(
+            'Temporary tunnel domain: the page owner and content are unverified.',
+            'अस्थायी टनेल डोमेन: पृष्ठको सञ्चालक र सामग्री पुष्टि भएका छैनन्।'
+          );
+          details.append(tunnelWarning);
         }
         const country = domain.tld_country ? ` (${domain.tld_country})` : '';
         const scheme = domain.scheme === 'https'
@@ -385,6 +418,15 @@
           .filter(Boolean)
           .join(' · ');
         details.append(title, host);
+        if (isHttpLink) {
+          const httpWarning = document.createElement('small');
+          httpWarning.className = 'dp-domain-signal-warning';
+          httpWarning.textContent = copy(
+            'The submitted URL uses unencrypted HTTP; any HTTPS result below is a separate connection check.',
+            'दिइएको URL इन्क्रिप्ट नगरिएको HTTP हो; तलको HTTPS नतिजा छुट्टै जडान जाँच हो।'
+          );
+          details.append(httpWarning);
+        }
         if (isHttpLink || isOtherScheme) {
           const httpsStatus = document.createElement('small');
           httpsStatus.className = 'dp-domain-meta';
