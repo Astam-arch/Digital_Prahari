@@ -1,23 +1,85 @@
 <?php
-function normalize_official_domain(string $value): ?string
+function check_domain_online_status(string $host): array
 {
-    $candidate = trim($value);
-    if ($candidate === '') {
-        return null;
+    if (filter_var($host, FILTER_VALIDATE_IP) !== false) {
+        return ['status' => 'ip_address', 'http_status' => null];
     }
-    if (preg_match('/^https?:\/\//i', $candidate) === 1) {
-        $candidate = parse_url($candidate, PHP_URL_HOST);
-    } else {
-        $candidate = explode('/', $candidate, 2)[0];
+    if (preg_match('/[^\x00-\x7F]/', $host) === 1) {
+        return ['status' => 'unsupported_hostname', 'http_status' => null];
     }
-    if (!is_string($candidate)) {
-        return null;
+    if (!function_exists('curl_init') || !function_exists('dns_get_record')) {
+        return ['status' => 'unavailable', 'http_status' => null];
     }
 
-    $candidate = strtolower(preg_replace('/^www\./i', '', $candidate));
-    return preg_match('/^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/i', $candidate) === 1
-        ? $candidate
-        : null;
+    $records = @dns_get_record($host, DNS_A | DNS_AAAA);
+    if ($records === false) {
+        return ['status' => 'dns_error', 'http_status' => null];
+    }
+    if ($records === []) {
+        return ['status' => 'dns_unresolved', 'http_status' => null];
+    }
+
+    $publicAddresses = [];
+    foreach ($records as $record) {
+        $address = $record['ip'] ?? $record['ipv6'] ?? null;
+        if (is_string($address)
+            && filter_var(
+                $address,
+                FILTER_VALIDATE_IP,
+                FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE
+            ) !== false) {
+            $publicAddresses[] = $address;
+        }
+    }
+    $publicAddresses = array_slice(array_values(array_unique($publicAddresses)), 0, 2);
+    if ($publicAddresses === []) {
+        return ['status' => 'no_public_address', 'http_status' => null];
+    }
+
+    $tlsValidationFailed = false;
+    foreach ($publicAddresses as $address) {
+        $curl = curl_init('https://' . $host . '/');
+        if ($curl === false) {
+            return ['status' => 'unavailable', 'http_status' => null];
+        }
+        $curlAddress = strpos($address, ':') === false ? $address : '[' . $address . ']';
+        $options = [
+            CURLOPT_NOBODY => true,
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_FOLLOWLOCATION => false,
+            CURLOPT_MAXREDIRS => 0,
+            CURLOPT_CONNECTTIMEOUT_MS => 1200,
+            CURLOPT_TIMEOUT_MS => 2500,
+            CURLOPT_PROTOCOLS => CURLPROTO_HTTPS,
+            CURLOPT_REDIR_PROTOCOLS => CURLPROTO_HTTPS,
+            CURLOPT_SSL_VERIFYPEER => true,
+            CURLOPT_SSL_VERIFYHOST => 2,
+            CURLOPT_RESOLVE => [$host . ':443:' . $curlAddress],
+            CURLOPT_PROXY => '',
+            CURLOPT_USERAGENT => 'DigitalPrahari-Link-Check/1.0',
+        ];
+        if (!curl_setopt_array($curl, $options)) {
+            curl_close($curl);
+            return ['status' => 'unavailable', 'http_status' => null];
+        }
+
+        $response = curl_exec($curl);
+        $errorCode = curl_errno($curl);
+        $httpStatus = (int) curl_getinfo($curl, CURLINFO_RESPONSE_CODE);
+        curl_close($curl);
+
+        if ($response !== false && $httpStatus >= 100) {
+            return ['status' => 'reachable', 'http_status' => $httpStatus];
+        }
+        if (in_array($errorCode, [CURLE_PEER_FAILED_VERIFICATION, CURLE_SSL_CERTPROBLEM], true)) {
+            $tlsValidationFailed = true;
+        }
+    }
+
+    return [
+        'status' => $tlsValidationFailed ? 'tls_invalid' : 'https_unreachable',
+        'http_status' => null,
+    ];
 }
 
 function get_domain_suffix_details(string $host, string $lang = 'en'): array
@@ -84,21 +146,14 @@ function get_domain_suffix_details(string $host, string $lang = 'en'): array
     ];
 }
 
-function analyze_scam_input(string $text, string $officialDomain, string $lang = 'en'): array
+function analyze_scam_input(string $text, string $lang = 'en'): array
 {
-    $officialDomain = normalize_official_domain($officialDomain);
-    if ($officialDomain === null) {
-        throw new InvalidArgumentException('Enter a valid official website domain.');
-    }
-
     $language = $lang === 'np' ? 'np' : 'en';
     $messages = [
         'en' => [
             'credential' => 'Credential, OTP/MPIN, or KYC request',
             'urgency' => 'Urgency, threat, or reward pressure',
             'call' => 'Unsolicited call or remote-access cue',
-            'domain' => 'Domain does not match the reference website you entered',
-            'similar_domain' => 'Same base name but a different domain ending; these are separate domains',
             'http' => 'Link explicitly uses HTTP, which does not encrypt the connection',
             'other_scheme' => 'Link uses an unusual address scheme',
             'ip' => 'Link uses a raw IP address instead of a recognizable domain',
@@ -109,8 +164,6 @@ function analyze_scam_input(string $text, string $officialDomain, string $lang =
             'credential' => 'खाता विवरण, OTP/MPIN वा KYC अनुरोध',
             'urgency' => 'हतार, धम्की वा पुरस्कारको दबाब',
             'call' => 'अनपेक्षित कल वा रिमोट पहुँचको सङ्केत',
-            'domain' => 'डोमेन तपाईंले राख्नुभएको सन्दर्भ वेबसाइटसँग मेल खाँदैन',
-            'similar_domain' => 'आधार नाम उस्तै छ तर डोमेन अन्त्य फरक छ; यी छुट्टाछुट्टै डोमेन हुन्',
             'http' => 'लिङ्कमा HTTP छ, जसले जडान इन्क्रिप्ट गर्दैन',
             'other_scheme' => 'लिङ्कमा असामान्य ठेगाना योजना छ',
             'ip' => 'लिङ्कले परिचित डोमेनको सट्टा सीधै IP ठेगाना प्रयोग गर्छ',
@@ -120,7 +173,6 @@ function analyze_scam_input(string $text, string $officialDomain, string $lang =
     ][$language];
 
     $flags = [];
-    $domainMismatch = false;
     $hasHttpLink = false;
     $hasOtherScheme = false;
     $hasIpAddress = false;
@@ -145,7 +197,7 @@ function analyze_scam_input(string $text, string $officialDomain, string $lang =
     preg_match_all('~(?:[a-z][a-z0-9+.-]*://|www\.)[^\s<>"\']+|(?<![\p{L}\p{N}_@])(?:\d{1,3}(?:\.\d{1,3}){3}|(?:[\p{L}\p{N}](?:[\p{L}\p{N}-]{0,61}[\p{L}\p{N}])?\.)+[\p{L}]{2,63})(?:/[^\s<>"\']*)?~iu', $text, $matches);
     $domains = [];
     $seenLinks = [];
-    $officialParts = get_domain_suffix_details($officialDomain, $language);
+    $onlineChecksByHost = [];
     foreach ($matches[0] as $candidate) {
         $candidate = rtrim($candidate, ".,;:!?)\]}");
         $hasExplicitScheme = preg_match('~^[a-z][a-z0-9+.-]*://~i', $candidate) === 1;
@@ -162,25 +214,24 @@ function analyze_scam_input(string $text, string $officialDomain, string $lang =
             continue;
         }
         $seenLinks[$linkKey] = true;
-        $matchesReference = $host === $officialDomain || substr($host, -strlen('.' . $officialDomain)) === '.' . $officialDomain;
         $isSecure = $scheme === 'https';
         $looksLikeIp = filter_var($host, FILTER_VALIDATE_IP) !== false;
         $hasPunycode = strpos($host, 'xn--') !== false;
         $hasUnicode = preg_match('/[^\x00-\x7F]/', $host) === 1;
         $isInternationalized = $hasPunycode || $hasUnicode;
         $domainParts = get_domain_suffix_details($host, $language);
-        $sameNameDifferentSuffix = !$matchesReference
-            && $domainParts['domain_label'] !== ''
-            && $domainParts['domain_label'] === $officialParts['domain_label']
-            && $domainParts['suffix'] !== $officialParts['suffix'];
+        if (!array_key_exists($host, $onlineChecksByHost)) {
+            $onlineChecksByHost[$host] = count($onlineChecksByHost) < 4
+                ? check_domain_online_status($host)
+                : ['status' => 'check_limit', 'http_status' => null];
+        }
         $domains[] = [
             'host' => $host,
-            'matches_reference' => $matchesReference,
             'secure' => $isSecure,
             'ip_address' => $looksLikeIp,
             'punycode' => $hasPunycode,
             'internationalized' => $isInternationalized,
-            'same_name_different_suffix' => $sameNameDifferentSuffix,
+            'online_check' => $onlineChecksByHost[$host],
             'scheme' => $scheme,
             'domain_label' => $domainParts['domain_label'],
             'suffix' => $domainParts['suffix'],
@@ -188,12 +239,6 @@ function analyze_scam_input(string $text, string $officialDomain, string $lang =
             'tld_type' => $domainParts['tld_type'],
             'tld_country' => $domainParts['tld_country'],
         ];
-        if (!$matchesReference) {
-            $domainMismatch = true;
-            $flags[] = $sameNameDifferentSuffix
-                ? $messages['similar_domain'] . ' (' . $host . ')'
-                : $messages['domain'] . ' (' . $host . ')';
-        }
         if ($scheme === 'http') {
             $hasHttpLink = true;
             $flags[] = $messages['http'];
@@ -215,7 +260,6 @@ function analyze_scam_input(string $text, string $officialDomain, string $lang =
         ['label' => $messages['credential'], 'points' => 40, 'detected' => $otpGuard],
         ['label' => $messages['urgency'], 'points' => 20, 'detected' => $urgencyGuard],
         ['label' => $messages['call'], 'points' => 15, 'detected' => $callGuard],
-        ['label' => $messages['domain'], 'points' => 35, 'detected' => $domainMismatch],
         ['label' => $messages['http'], 'points' => 20, 'detected' => $hasHttpLink],
         ['label' => $messages['other_scheme'], 'points' => 20, 'detected' => $hasOtherScheme],
         ['label' => $messages['ip'], 'points' => 25, 'detected' => $hasIpAddress],

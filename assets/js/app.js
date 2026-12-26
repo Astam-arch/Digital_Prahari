@@ -150,21 +150,31 @@
     return sample.text;
   };
 
-  const requestScamAnalysis = async (text, officialDomain) => {
+  const requestScamAnalysis = async (text, csrfToken) => {
     const response = await fetch('api/analyze.php', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json',
+        'X-CSRF-Token': csrfToken,
+      },
       body: JSON.stringify({
         text,
-        official_domain: officialDomain,
         lang: isNepali ? 'np' : 'en',
       }),
       credentials: 'same-origin',
     });
     const result = await readApiJson(response);
+    const onlineStatuses = [
+      'reachable', 'dns_error', 'dns_unresolved', 'no_public_address', 'tls_invalid',
+      'https_unreachable', 'unsupported_hostname', 'ip_address', 'unavailable', 'check_limit',
+    ];
     if (!result || !['HIGH', 'MEDIUM', 'LOW', 'NONE'].includes(result.level)
       || !Number.isFinite(result.score) || !Array.isArray(result.flags) || !Array.isArray(result.domains)
       || !Array.isArray(result.risk_factors)
+      || result.domains.some((domain) => !domain || typeof domain.host !== 'string'
+        || !domain.online_check || !onlineStatuses.includes(domain.online_check.status)
+        || !(domain.online_check.http_status === null || Number.isInteger(domain.online_check.http_status)))
       || result.risk_factors.some((factor) => !factor || typeof factor.label !== 'string'
         || !Number.isInteger(factor.points) || factor.points < 0 || typeof factor.detected !== 'boolean')) {
       throw new Error(copy('The analysis response was invalid.', 'विश्लेषणको प्रतिक्रिया अमान्य छ।'));
@@ -254,12 +264,9 @@
   if (analyzerInput && analyzeButton) {
     const output = document.getElementById('analysisResult');
     const status = document.getElementById('analysisStatus');
-    const officialInput = document.getElementById('officialDomain');
-    const officialDisplay = document.getElementById('officialDomainDisplay');
     const domainsOutput = document.getElementById('domainComparisons');
 
-    const showDomains = (domains, officialDomain) => {
-      if (officialDisplay) officialDisplay.textContent = officialDomain || copy('Enter a valid domain', 'वैध डोमेन लेख्नुहोस्');
+    const showDomains = (domains) => {
       if (!domainsOutput) return;
       domainsOutput.replaceChildren();
       if (!domains.length) {
@@ -270,17 +277,28 @@
         return;
       }
       domains.forEach((domain) => {
+        const check = domain.online_check;
+        const isReachable = check.status === 'reachable';
+        const isWarning = ['dns_unresolved', 'no_public_address', 'tls_invalid', 'https_unreachable'].includes(check.status);
         const row = document.createElement('div');
-        row.className = `dp-domain-row ${domain.matches_reference ? 'dp-domain-match' : 'dp-domain-warning'}`;
+        row.className = `dp-domain-row ${isReachable ? 'dp-domain-online' : isWarning ? 'dp-domain-warning' : 'dp-domain-unknown'}`;
         const icon = document.createElement('span');
-        icon.textContent = domain.matches_reference ? '↔' : '×';
+        icon.textContent = isReachable ? '✓' : isWarning ? '!' : '·';
         const details = document.createElement('div');
         const title = document.createElement('strong');
-        title.textContent = domain.matches_reference
-          ? copy('Matches entered reference domain or its subdomain', 'राखिएको सन्दर्भ डोमेन वा यसको सबडोमेनसँग मेल')
-          : domain.same_name_different_suffix
-          ? copy('Similar name, different registered domain', 'नाम उस्तै, दर्ता डोमेन फरक')
-          : copy('Does not match entered reference', 'राखिएको सन्दर्भसँग मेल खाँदैन');
+        const statusMessages = {
+          reachable: copy('HTTPS endpoint is reachable; certificate is valid', 'HTTPS पहुँचयोग्य छ; प्रमाणपत्र मान्य छ'),
+          dns_error: copy('DNS lookup failed; the result is inconclusive', 'DNS खोजी असफल भयो; नतिजा अनिश्चित छ'),
+          dns_unresolved: copy('No DNS records were found for this hostname', 'यो होस्टनामका DNS रेकर्ड भेटिएनन्'),
+          no_public_address: copy('No public IP address found; connection was blocked', 'सार्वजनिक IP भेटिएन; जडान रोकियो'),
+          tls_invalid: copy('HTTPS certificate could not be validated', 'HTTPS प्रमाणपत्र प्रमाणीकरण गर्न सकिएन'),
+          https_unreachable: copy('Public DNS found, but HTTPS did not respond', 'सार्वजनिक DNS भेटियो तर HTTPS ले प्रतिक्रिया दिएन'),
+          unsupported_hostname: copy('Online check is unavailable for this hostname format', 'यो होस्टनाम ढाँचाका लागि अनलाइन जाँच उपलब्ध छैन'),
+          ip_address: copy('Raw IP address was not probed online', 'कच्चा IP ठेगाना अनलाइन जाँचिएन'),
+          unavailable: copy('Online checking is unavailable on this server', 'यो सर्भरमा अनलाइन जाँच उपलब्ध छैन'),
+          check_limit: copy('Not checked: per-message online check limit reached', 'जाँचिएन: प्रति सन्देश अनलाइन जाँच सीमा पुग्यो'),
+        };
+        title.textContent = statusMessages[check.status];
         const host = document.createElement('small');
         host.className = 'dp-domain-host';
         host.textContent = domain.host;
@@ -294,14 +312,11 @@
           : domain.scheme === 'unspecified'
           ? copy('scheme not shown', 'ठेगाना योजना देखाइएको छैन')
           : domain.scheme;
-        const identityNote = domain.internationalized
-          ? copy(' · internationalized / punycode hostname', ' · अन्तर्राष्ट्रियकृत / punycode होस्टनाम')
-          : '';
-        const comparisonNote = domain.same_name_different_suffix
-          ? copy(' · same base label does not mean same owner', ' · आधार नाम उस्तै हुँदैमा मालिक उही हुँदैन')
-          : '';
         const ending = domain.suffix || domain.tld || copy('not applicable', 'लागू हुँदैन');
-        metadata.textContent = `${copy('Ending', 'डोमेन अन्त्य')}: ${ending} · ${domain.tld_type}${country} · ${scheme}${identityNote}${comparisonNote}`;
+        const responseCode = check.http_status === null ? '' : `HTTP ${check.http_status}`;
+        metadata.textContent = [responseCode, `${copy('Ending', 'डोमेन अन्त्य')}: ${ending}`, `${domain.tld_type}${country}`, scheme]
+          .filter(Boolean)
+          .join(' · ');
         details.append(title, host, metadata);
         row.append(icon, details);
         domainsOutput.append(row);
@@ -314,10 +329,6 @@
     const markAnalysisStale = () => {
       if (!output?.children.length && !domainsOutput?.children.length && !status.textContent) return;
       clearAnalysisResults();
-      if (officialDisplay) {
-        officialDisplay.textContent = escapeDomainInput(officialInput?.value || '')
-          || copy('Enter a valid domain', 'वैध डोमेन लेख्नुहोस्');
-      }
       status.textContent = copy(
         'Input changed. Analyze again to refresh the results.',
         'इनपुट परिवर्तन भयो। नतिजा अद्यावधिक गर्न फेरि विश्लेषण गर्नुहोस्।'
@@ -332,20 +343,14 @@
         analyzerInput.focus();
         return;
       }
-      const officialDomain = escapeDomainInput(officialInput ? officialInput.value : '');
-      if (!officialDomain) {
-        status.textContent = copy('Enter a valid official website domain.', 'वैध आधिकारिक वेबसाइट डोमेन लेख्नुहोस्।');
-        officialInput?.focus();
-        return;
-      }
       analyzeButton.disabled = true;
       if (sampleButton) sampleButton.disabled = true;
-      status.textContent = copy('Checking warning signs…', 'चेतावनी संकेत जाँच हुँदैछ…');
+      status.textContent = copy('Checking warning signs and live domain status…', 'चेतावनी संकेत र प्रत्यक्ष डोमेन स्थिति जाँच हुँदैछ…');
       try {
-        const data = await requestScamAnalysis(text, officialDomain);
+        const data = await requestScamAnalysis(text, analyzeButton.dataset.csrfToken);
         renderRisk(output, data);
-        showDomains(data.domains, officialDomain);
-        status.textContent = copy('Analysis complete. Treat these as warning signals, not a verdict.', 'विश्लेषण पूरा भयो। यी चेतावनी सङ्केत हुन्, अन्तिम निर्णय होइनन्।');
+        showDomains(data.domains);
+        status.textContent = copy('Analysis complete. Online status is not proof that a site is trustworthy.', 'विश्लेषण पूरा भयो। अनलाइन स्थिति साइट विश्वासयोग्य भएको प्रमाण होइन।');
       } catch (error) {
         status.textContent = `${copy('Analysis could not be completed: ', 'विश्लेषण पूरा हुन सकेन: ')}${error.message}`;
       } finally {
@@ -355,7 +360,6 @@
     };
 
     analyzerInput.addEventListener('input', markAnalysisStale);
-    officialInput?.addEventListener('input', markAnalysisStale);
     const sampleButton = document.getElementById('loadScamSample');
     sampleButton?.addEventListener('click', async () => {
       clearAnalysisResults();

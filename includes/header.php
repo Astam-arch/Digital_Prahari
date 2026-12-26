@@ -20,22 +20,37 @@ $currentScript = basename((string) ($_SERVER['PHP_SELF'] ?? 'index.php'));
 $navCopy = [
     'en' => [
         'overview' => 'Home',
-        'report' => 'Report Help',
+        'analyzer' => 'CyberShield',
+        'digital_rakshak' => 'Digital Rakshak',
+        'report' => 'Scam Shati',
         'media' => 'Media Check',
+        'cyber_class' => 'Cyber Class',
+        'wifi_guardian' => 'WiFi Guardian',
+        'password_check' => 'Password Check',
         'cta' => 'Analyze a link',
     ],
     'np' => [
         'overview' => 'अवलोकन',
-        'report' => 'रिपोर्ट प्याक',
+        'analyzer' => 'साइबर शिल्ड',
+        'digital_rakshak' => 'डिजिटल रक्षक',
+        'report' => 'स्क्याम साथी',
         'media' => 'मिडिया जाँच',
+        'cyber_class' => 'साइबर कक्षा',
+        'wifi_guardian' => 'वाइफाइ गार्डियन',
+        'password_check' => 'पासवर्ड जाँच',
         'cta' => 'लिङ्क जाँच्नुहोस्',
     ],
 ][$lang];
 
 $navItems = [
     ['href' => 'index.php', 'file' => 'index.php', 'label' => $navCopy['overview']],
+    ['href' => 'analyzer.php', 'file' => 'analyzer.php', 'label' => $navCopy['analyzer']],
+    ['href' => 'impersonation.php', 'file' => 'impersonation.php', 'label' => $navCopy['digital_rakshak']],
     ['href' => 'report.php', 'file' => 'report.php', 'label' => $navCopy['report']],
     ['href' => 'media.php', 'file' => 'media.php', 'label' => $navCopy['media']],
+    ['href' => 'quiz.php', 'file' => 'quiz.php', 'label' => $navCopy['cyber_class']],
+    ['href' => 'wifi-guardian.php', 'file' => 'wifi-guardian.php', 'label' => $navCopy['wifi_guardian']],
+    ['href' => 'password-checker.php', 'file' => 'password-checker.php', 'label' => $navCopy['password_check']],
 ];
 ?>
 <!doctype html>

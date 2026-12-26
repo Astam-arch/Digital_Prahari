@@ -1,6 +1,7 @@
 <?php
 header('Content-Type: application/json; charset=utf-8');
-header('Cache-Control: no-store');
+header('Cache-Control: no-store, no-cache, must-revalidate');
+header('X-Content-Type-Options: nosniff');
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     http_response_code(405);
@@ -8,6 +9,17 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     echo json_encode(['error' => 'Use POST with a JSON request body.']);
     exit;
 }
+
+require_once __DIR__ . '/../includes/csrf.php';
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
+if (!csrf_token_is_valid($_SERVER['HTTP_X_CSRF_TOKEN'] ?? null)) {
+    http_response_code(403);
+    echo json_encode(['error' => 'The analysis request could not be verified. Refresh the page and try again.']);
+    exit;
+}
+session_write_close();
 
 $rawBody = file_get_contents('php://input');
 if (!is_string($rawBody) || strlen($rawBody) > 20000) {
@@ -30,25 +42,10 @@ if ($text === '' || strlen($text) > 12000) {
     exit;
 }
 
-$officialDomain = isset($payload['official_domain']) && is_string($payload['official_domain'])
-    ? $payload['official_domain']
-    : null;
-if (array_key_exists('official_domain', $payload) && !is_string($payload['official_domain'])) {
-    http_response_code(422);
-    echo json_encode(['error' => 'The official website must be a domain string.']);
-    exit;
-}
 $lang = ($payload['lang'] ?? 'en') === 'np' ? 'np' : 'en';
 
 require_once __DIR__ . '/../includes/analyzer_lib.php';
-$config = require __DIR__ . '/../config/app.php';
-$defaultOfficialDomain = (string) ($config['default_official_domain'] ?? 'esewa.com.np');
-try {
-    echo json_encode(
-        analyze_scam_input($text, $officialDomain ?? $defaultOfficialDomain, $lang),
-        JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE
-    );
-} catch (InvalidArgumentException $error) {
-    http_response_code(422);
-    echo json_encode(['error' => $error->getMessage()], JSON_UNESCAPED_UNICODE);
-}
+echo json_encode(
+    analyze_scam_input($text, $lang),
+    JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE
+);
