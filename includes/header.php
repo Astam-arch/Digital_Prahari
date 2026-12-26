@@ -8,6 +8,7 @@ if (session_status() === PHP_SESSION_NONE) {
 
 $config = require __DIR__ . '/../config/app.php';
 $appName = (string) ($config['app_name'] ?? 'Digital Prahari');
+$styleVersion = (string) filemtime(__DIR__ . '/../assets/css/style.css');
 $pageTitle = isset($pageTitle) && is_string($pageTitle) && $pageTitle !== ''
     ? $pageTitle
     : $appName . ' — Digital Safety';
@@ -64,13 +65,11 @@ $navItems = [
   <meta name="description" content="Digital Prahari helps people in Nepal check suspicious messages, protect digital wallets, and prepare cyber incident evidence privately.">
   <meta name="theme-color" content="#050912">
   <title><?= htmlspecialchars($pageTitle, ENT_QUOTES, 'UTF-8') ?></title>
-  <link rel="stylesheet" href="assets/css/style.css">
+  <link rel="stylesheet" href="assets/css/style.css?v=<?= htmlspecialchars($styleVersion, ENT_QUOTES, 'UTF-8') ?>">
   <link rel="icon" href="assets/images/digital-prahari-mark.png" type="image/png">
   <script src="assets/js/hash.js" defer></script>
   <script src="assets/js/app.js" defer></script>
-</head>
-<body>
-<header class="dp-header">
+</head><body><header class="dp-header">
   <div class="dp-container dp-header-inner">
     <a class="dp-brand" href="index.php?lang=<?= htmlspecialchars($lang, ENT_QUOTES, 'UTF-8') ?>" aria-label="Digital Prahari home">
       <img class="dp-brand-mark" src="assets/images/digital-prahari-mark.png" alt="Digital Prahari shield logo">
@@ -99,5 +98,4 @@ $navItems = [
       <?php endif; ?>
     </nav>
   </div>
-</header>
-<main class="dp-main">
+</header><main class="dp-main">

@@ -1,4 +1,4 @@
-﻿<?php
+<?php
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
@@ -121,8 +121,8 @@ $serviceModules = [
         'number' => '06',
         'icon' => '⌁',
         'title' => 'WiFi Guardian',
-        'description' => dp_t('Practical network safety guidance', 'नेटवर्क सुरक्षाका व्यावहारिक सुझाव'),
-        'coming_soon' => true,
+        'description' => dp_t('Spot risky public Wi-Fi sign-in pages and remote-access settings', 'सार्वजनिक Wi-Fi का शङ्कास्पद लगइन र रिमोट पहुँच जोखिम चिन्नुहोस्'),
+        'href' => 'wifi-guardian.php',
     ],
     [
         'number' => '07',
