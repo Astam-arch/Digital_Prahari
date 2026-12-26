@@ -6,7 +6,7 @@ require __DIR__ . '/includes/header.php';
   <div class="dp-page-heading">
     <span class="dp-eyebrow"><?= htmlspecialchars(dp_t('SCAMSATHI · COMPLAINT PREPARATION', 'स्क्यामसाथी · उजुरी तयारी'), ENT_QUOTES, 'UTF-8') ?></span>
     <h1><?= htmlspecialchars(dp_t('Prepare a cyber incident complaint letter.', 'साइबर घटनाको उजुरी पत्र तयार गर्नुहोस्।'), ENT_QUOTES, 'UTF-8') ?></h1>
-    <p><?= htmlspecialchars(dp_t('Create a formal letter addressed to Nepal Police Cyber Bureau. Review, print, and submit it through the Bureau’s official process. This page does not file a complaint.', 'नेपाल प्रहरी साइबर ब्युरोलाई सम्बोधन गरिएको औपचारिक पत्र तयार गर्नुहोस्। जाँचेर प्रिन्ट गर्नुहोस् र ब्युरोको आधिकारिक प्रक्रियाबाट बुझाउनुहोस्। यस पृष्ठबाट उजुरी दर्ता हुँदैन।'), ENT_QUOTES, 'UTF-8') ?></p>
+    <p><?= htmlspecialchars(dp_t('Complete a local consistency check, review your report, then open a prefilled Gmail draft addressed to Nepal Police Cyber Bureau. Digital Prahari cannot prove that fraud occurred or file a complaint for you.', 'स्थानीय रूपमा विवरणको मिलान जाँच गरी रिपोर्ट समीक्षा गरेपछि नेपाल प्रहरी साइबर ब्युरोलाई पठाउने Gmail मस्यौदा खोल्नुहोस्। डिजिटल प्रहरीले ठगी भएको प्रमाणित गर्न वा तपाईंको तर्फबाट उजुरी दर्ता गर्न सक्दैन।'), ENT_QUOTES, 'UTF-8') ?></p>
   </div>
   <div class="dp-workspace-grid">
     <section class="dp-card dp-panel dp-report-panel">
@@ -24,7 +24,7 @@ require __DIR__ . '/includes/header.php';
           </div>
           <div>
             <label for="applicantContact"><?= htmlspecialchars(dp_t('Phone or email for contact', 'सम्पर्कका लागि फोन वा इमेल'), ENT_QUOTES, 'UTF-8') ?></label>
-            <input id="applicantContact" type="text" maxlength="160" autocomplete="off">
+            <input id="applicantContact" type="text" maxlength="160" autocomplete="off" required>
           </div>
           <div>
             <label for="applicantLocation"><?= htmlspecialchars(dp_t('District / municipality (optional)', 'जिल्ला / नगरपालिका (वैकल्पिक)'), ENT_QUOTES, 'UTF-8') ?></label>
@@ -33,10 +33,12 @@ require __DIR__ . '/includes/header.php';
           <div>
             <label for="incidentDate"><?= htmlspecialchars(dp_t('Approximate incident date and time', 'घटनाको अनुमानित मिति र समय'), ENT_QUOTES, 'UTF-8') ?></label>
             <input id="incidentDate" type="datetime-local">
+            <label class="dp-report-check"><input id="incidentDateUnknown" type="checkbox"> <span><?= htmlspecialchars(dp_t('I do not know the incident date or time', 'मलाई घटनाको मिति वा समय थाहा छैन'), ENT_QUOTES, 'UTF-8') ?></span></label>
           </div>
           <div>
             <label for="incidentType"><?= htmlspecialchars(dp_t('Incident type', 'घटनाको प्रकार'), ENT_QUOTES, 'UTF-8') ?></label>
-            <select id="incidentType">
+            <select id="incidentType" required>
+              <option value="" selected disabled><?= htmlspecialchars(dp_t('Choose an incident type', 'घटनाको प्रकार छान्नुहोस्'), ENT_QUOTES, 'UTF-8') ?></option>
               <option value="Phishing / suspicious link"><?= htmlspecialchars(dp_t('Phishing / suspicious link', 'फिसिङ / शङ्कास्पद लिङ्क'), ENT_QUOTES, 'UTF-8') ?></option>
               <option value="Online financial fraud / unauthorized transfer"><?= htmlspecialchars(dp_t('Online financial fraud / unauthorized transfer', 'अनलाइन वित्तीय ठगी / अनधिकृत कारोबार'), ENT_QUOTES, 'UTF-8') ?></option>
               <option value="Account takeover / unauthorized access"><?= htmlspecialchars(dp_t('Account takeover / unauthorized access', 'खाता नियन्त्रण / अनधिकृत पहुँच'), ENT_QUOTES, 'UTF-8') ?></option>
@@ -44,6 +46,18 @@ require __DIR__ . '/includes/header.php';
               <option value="Payment fraud / fake payment slip"><?= htmlspecialchars(dp_t('Payment fraud / fake payment slip', 'भुक्तानी ठगी / नक्कली भुक्तानी रसिद'), ENT_QUOTES, 'UTF-8') ?></option>
               <option value="Cyberbullying / online harassment"><?= htmlspecialchars(dp_t('Cyberbullying / online harassment', 'साइबर दुर्व्यवहार / अनलाइन उत्पीडन'), ENT_QUOTES, 'UTF-8') ?></option>
               <option value="Other"><?= htmlspecialchars(dp_t('Other', 'अन्य'), ENT_QUOTES, 'UTF-8') ?></option>
+            </select>
+          </div>
+          <div>
+            <label for="incidentOutcome"><?= htmlspecialchars(dp_t('What happened to you?', 'तपाईंलाई के भयो?'), ENT_QUOTES, 'UTF-8') ?></label>
+            <select id="incidentOutcome" required>
+              <option value="" selected disabled><?= htmlspecialchars(dp_t('Choose the closest description', 'मिल्दो विवरण छान्नुहोस्'), ENT_QUOTES, 'UTF-8') ?></option>
+              <option value="financial_loss"><?= htmlspecialchars(dp_t('Money was lost or an unauthorized transaction occurred', 'पैसा हरायो वा अनधिकृत कारोबार भयो'), ENT_QUOTES, 'UTF-8') ?></option>
+              <option value="account_access"><?= htmlspecialchars(dp_t('Someone accessed or took over my account', 'कसैले मेरो खातामा पहुँच पायो वा नियन्त्रण गर्‍यो'), ENT_QUOTES, 'UTF-8') ?></option>
+              <option value="credentials_shared"><?= htmlspecialchars(dp_t('I shared a password, OTP, MPIN, or other sensitive code', 'मैले पासवर्ड, OTP, MPIN वा अन्य गोप्य कोड साझा गरेँ'), ENT_QUOTES, 'UTF-8') ?></option>
+              <option value="direct_harm"><?= htmlspecialchars(dp_t('I experienced threats, harassment, blackmail, or other direct harm', 'मैले धम्की, दुर्व्यवहार, ब्ल्याकमेल वा अन्य प्रत्यक्ष हानि भोगेँ'), ENT_QUOTES, 'UTF-8') ?></option>
+              <option value="contact_no_known_harm"><?= htmlspecialchars(dp_t('I responded to suspicious contact, but know of no loss or direct harm', 'मैले शङ्कास्पद सम्पर्कमा प्रतिक्रिया दिएँ, तर क्षति वा प्रत्यक्ष हानि थाहा छैन'), ENT_QUOTES, 'UTF-8') ?></option>
+              <option value="suspicious_only"><?= htmlspecialchars(dp_t('I only received a suspicious message and did not interact', 'मैले शङ्कास्पद सन्देश मात्र पाएँ र कुनै प्रतिक्रिया दिइनँ'), ENT_QUOTES, 'UTF-8') ?></option>
             </select>
           </div>
           <div>
@@ -56,7 +70,7 @@ require __DIR__ . '/includes/header.php';
           </div>
         </div>
         <label for="incidentNarrative"><?= htmlspecialchars(dp_t('Describe what happened', 'के भयो भन्ने विवरण'), ENT_QUOTES, 'UTF-8') ?></label>
-        <textarea id="incidentNarrative" rows="5" maxlength="3000" required placeholder="<?= htmlspecialchars(dp_t('Include how contact was made, what was requested, and what happened next. Use dates and amounts where known.', 'कसरी सम्पर्क भयो, के अनुरोध गरियो र त्यसपछि के भयो लेख्नुहोस्। थाहा भए मिति र रकम पनि राख्नुहोस्।'), ENT_QUOTES, 'UTF-8') ?>"></textarea>
+        <textarea id="incidentNarrative" rows="5" minlength="40" maxlength="3000" required placeholder="<?= htmlspecialchars(dp_t('Include how contact was made, what was requested, and what happened next. Use dates and amounts where known.', 'कसरी सम्पर्क भयो, के अनुरोध गरियो र त्यसपछि के भयो लेख्नुहोस्। थाहा भए मिति र रकम पनि राख्नुहोस्।'), ENT_QUOTES, 'UTF-8') ?>"></textarea>
         <p class="dp-report-hint"><?= htmlspecialchars(dp_t('Never include passwords, OTPs, MPINs, full card/account numbers, or recovery codes.', 'पासवर्ड, OTP, MPIN, पूरै कार्ड/खाता नम्बर वा रिकभरी कोड नराख्नुहोस्।'), ENT_QUOTES, 'UTF-8') ?></p>
         <label for="actionsTaken"><?= htmlspecialchars(dp_t('Steps already taken (optional)', 'पहिले नै चालिएका कदम (वैकल्पिक)'), ENT_QUOTES, 'UTF-8') ?></label>
         <textarea id="actionsTaken" rows="3" maxlength="1200" placeholder="<?= htmlspecialchars(dp_t('For example, contacted your bank or wallet provider, blocked a card, or secured an account.', 'उदाहरण: बैंक वा वालेट प्रदायकलाई सम्पर्क, कार्ड रोक्का वा खाता सुरक्षित।'), ENT_QUOTES, 'UTF-8') ?>"></textarea>
@@ -83,6 +97,13 @@ require __DIR__ . '/includes/header.php';
         <strong><?= htmlspecialchars(dp_t('Your letter preview will appear here.', 'तपाईंको पत्रको पूर्वावलोकन यहाँ देखिनेछ।'), ENT_QUOTES, 'UTF-8') ?></strong>
         <p><?= htmlspecialchars(dp_t('Complete the incident description and select “Create complaint letter draft.”', 'घटनाको विवरण भरेर “उजुरी पत्रको मस्यौदा बनाउनुहोस्” छान्नुहोस्।'), ENT_QUOTES, 'UTF-8') ?></p>
       </div>
+      <section class="dp-report-review" id="reportReview" aria-labelledby="reportReviewTitle" hidden>
+        <h3 id="reportReviewTitle"><?= htmlspecialchars(dp_t('Local report screening', 'स्थानीय रिपोर्ट जाँच'), ENT_QUOTES, 'UTF-8') ?></h3>
+        <p id="reportVerificationStatus" class="dp-report-verification-status" role="status" aria-live="polite"></p>
+        <ul id="reportVerificationChecks" class="dp-report-verification-checks"></ul>
+        <label class="dp-report-check"><input id="reportAccuracyConfirm" type="checkbox"> <span><?= htmlspecialchars(dp_t('I reviewed the report and confirm it is accurate to the best of my knowledge.', 'मैले रिपोर्ट समीक्षा गरेँ र मेरो जानकारीअनुसार सही भएको पुष्टि गर्छु।'), ENT_QUOTES, 'UTF-8') ?></span></label>
+        <label class="dp-report-check"><input id="reportEmailConsent" type="checkbox"> <span><?= htmlspecialchars(dp_t('I understand Digital Prahari cannot verify that fraud occurred. Opening Gmail shares these report details with Google; nothing is sent to the Cyber Bureau until I press Send.', 'डिजिटल प्रहरीले ठगी भएको प्रमाणित गर्न सक्दैन भन्ने कुरा म बुझ्छु। Gmail खोल्दा यी विवरण Google सँग साझा हुन्छन्; मैले Send नथिचेसम्म साइबर ब्युरोलाई केही पठाइँदैन।'), ENT_QUOTES, 'UTF-8') ?></span></label>
+      </section>
       <div id="reportPaper" class="dp-report-paper dp-report-document" hidden>
         <header class="dp-report-letterhead">
           <div class="dp-report-letterhead-brand">
@@ -111,12 +132,12 @@ require __DIR__ . '/includes/header.php';
         <button class="dp-btn dp-btn-primary" type="button" id="copyReport" disabled><?= htmlspecialchars(dp_t('Copy letter', 'पत्र प्रतिलिपि गर्नुहोस्'), ENT_QUOTES, 'UTF-8') ?></button>
         <button class="dp-btn dp-btn-ghost" type="button" id="downloadReport" disabled><?= htmlspecialchars(dp_t('Download text copy', 'टेक्स्ट प्रतिलिपि डाउनलोड'), ENT_QUOTES, 'UTF-8') ?></button>
         <button class="dp-btn dp-btn-ghost" type="button" id="printReport" disabled><?= htmlspecialchars(dp_t('Print / save as PDF', 'प्रिन्ट / PDF का रूपमा सुरक्षित'), ENT_QUOTES, 'UTF-8') ?></button>
-        <a class="dp-btn dp-btn-ghost" id="emailReport" href="#" aria-disabled="true" tabindex="-1"><?= htmlspecialchars(dp_t('Email Cyber Bureau', 'साइबर ब्युरोलाई इमेल'), ENT_QUOTES, 'UTF-8') ?></a>
+        <a class="dp-btn dp-btn-ghost" id="emailReport" aria-disabled="true" tabindex="-1" target="_blank" rel="noopener noreferrer"><?= htmlspecialchars(dp_t('Open Gmail draft', 'Gmail मस्यौदा खोल्नुहोस्'), ENT_QUOTES, 'UTF-8') ?></a>
       </div>
-      <p class="dp-report-hint"><?= htmlspecialchars(dp_t('On iPhone, use Print / save as PDF, then Share > Save to Files. Email opens a draft with the Bureau address and applicant name in the subject; attach the saved PDF and press Send yourself. Nothing is sent automatically.', 'iPhone मा PDF बनाउन प्रिन्ट / PDF का रूपमा सुरक्षित छान्नुहोस्, त्यसपछि Share > Save to Files गर्नुहोस्। इमेलले ब्युरोको ठेगाना र उजुरीकर्ताको नाम विषयमा राखेर मस्यौदा खोल्छ; PDF संलग्न गरी आफैँ पठाउनुहोस्। कुनै इमेल स्वतः पठाइँदैन।'), ENT_QUOTES, 'UTF-8') ?></p>
+      <p class="dp-report-hint"><?= htmlspecialchars(dp_t('Gmail opens with the full report text, recipient, and subject prefilled. Attach the saved PDF, signature, and original evidence yourself, review everything, and press Send. On iPhone, save the PDF to Files first. Nothing is sent automatically.', 'Gmail मा पूरा रिपोर्ट, प्राप्तकर्ता र विषयसहितको मस्यौदा खुल्छ। PDF, हस्ताक्षर र मूल प्रमाण आफैँ संलग्न गरी सबै समीक्षा गरेर Send थिच्नुहोस्। iPhone मा पहिले PDF Files मा सुरक्षित गर्नुहोस्। कुनै इमेल स्वतः पठाइँदैन।'), ENT_QUOTES, 'UTF-8') ?></p>
       <aside class="dp-report-note">
         <strong><?= htmlspecialchars(dp_t('Important: this is your draft, not a government-issued letter.', 'महत्त्वपूर्ण: यो तपाईंको मस्यौदा हो, सरकारी निकायले जारी गरेको पत्र होइन।'), ENT_QUOTES, 'UTF-8') ?></strong>
-        <p><?= htmlspecialchars(dp_t('Review and sign it yourself, attach original evidence separately, and confirm the Cyber Bureau’s current submission process through its official channels. Digital Prahari does not submit complaints.', 'आफैँ जाँचेर हस्ताक्षर गर्नुहोस्, मूल प्रमाण छुट्टै संलग्न गर्नुहोस् र साइबर ब्युरोको आधिकारिक माध्यमबाट हालको बुझाउने प्रक्रिया पुष्टि गर्नुहोस्। डिजिटल प्रहरीले उजुरी बुझाउँदैन।'), ENT_QUOTES, 'UTF-8') ?></p>
+        <p><?= htmlspecialchars(dp_t('Local checks only assess completeness and basic consistency; they cannot verify identity, evidence authenticity, or whether fraud truly occurred. The Cyber Bureau decides how to assess and process a report. Digital Prahari does not submit complaints.', 'स्थानीय जाँचले विवरणको पूर्णता र सामान्य मिलान मात्र हेर्छ; पहिचान, प्रमाणको वास्तविकता वा साँच्चै ठगी भएको पुष्टि गर्न सक्दैन। रिपोर्ट कसरी जाँच्ने र प्रक्रिया गर्ने भन्ने निर्णय साइबर ब्युरोले गर्छ। डिजिटल प्रहरीले उजुरी बुझाउँदैन।'), ENT_QUOTES, 'UTF-8') ?></p>
       </aside>
     </section>
   </div>

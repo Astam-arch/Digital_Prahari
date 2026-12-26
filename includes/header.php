@@ -1,5 +1,4 @@
 <?php
-require_once __DIR__ . '/csrf.php';
 require_once __DIR__ . '/i18n.php';
 
 if (session_status() === PHP_SESSION_NONE) {
@@ -18,20 +17,18 @@ $langParam = $_GET['lang'] ?? ($_SESSION['lang'] ?? 'en');
 $lang = in_array($langParam, ['en', 'np'], true) ? $langParam : 'en';
 $_SESSION['lang'] = $lang;
 $currentScript = basename((string) ($_SERVER['PHP_SELF'] ?? 'index.php'));
-$isLoggedIn = !empty($_SESSION['admin_logged_in']);
-
 $navCopy = [
     'en' => [
         'overview' => 'Home',
         'report' => 'Report Help',
         'media' => 'Media Check',
-        'logout' => 'Log out',
+        'cta' => 'Analyze a link',
     ],
     'np' => [
         'overview' => 'अवलोकन',
         'report' => 'रिपोर्ट प्याक',
         'media' => 'मिडिया जाँच',
-        'logout' => 'लगआउट',
+        'cta' => 'लिङ्क जाँच्नुहोस्',
     ],
 ][$lang];
 
@@ -59,23 +56,23 @@ $navItems = [
       <img class="dp-brand-mark" src="assets/images/digital-prahari-mark.png" alt="Digital Prahari shield logo">
       <span class="dp-brand-copy"><strong>Digital Prahari</strong><small>NEPAL CYBER SAFETY</small></span>
     </a>
+    <div class="dp-header-menu" id="dpNavMenu">
+      <nav class="dp-nav" aria-label="Primary">
+        <?php foreach ($navItems as $item): ?>
+          <?php $active = $currentScript === $item['file'] ? ' is-active' : ''; ?>
+          <a class="dp-nav-link<?= $active ?>" href="<?= htmlspecialchars($item['href'] . '?lang=' . $lang, ENT_QUOTES, 'UTF-8') ?>"<?= $active !== '' ? ' aria-current="page"' : '' ?>>
+            <span class="dp-nav-label"><?= htmlspecialchars($item['label'], ENT_QUOTES, 'UTF-8') ?></span>
+          </a>
+        <?php endforeach; ?>
+      </nav>
+      <div class="dp-header-actions">
+        <a class="dp-header-cta" href="analyzer.php?lang=<?= htmlspecialchars($lang, ENT_QUOTES, 'UTF-8') ?>">
+          <span><?= htmlspecialchars($navCopy['cta'], ENT_QUOTES, 'UTF-8') ?></span><span aria-hidden="true">→</span>
+        </a>
+      </div>
+    </div>
     <button type="button" class="dp-nav-toggle" id="dpNavToggle" aria-expanded="false" aria-controls="dpNavMenu" aria-label="Toggle navigation">
       <span></span><span></span><span></span>
     </button>
-    <nav class="dp-nav" id="dpNavMenu" aria-label="Primary">
-      <?php foreach ($navItems as $item): ?>
-        <?php $active = $currentScript === $item['file'] ? ' is-active' : ''; ?>
-        <a class="dp-nav-link<?= $active ?>" href="<?= htmlspecialchars($item['href'] . '?lang=' . $lang, ENT_QUOTES, 'UTF-8') ?>"<?= $active !== '' ? ' aria-current="page"' : '' ?>>
-          <span class="dp-nav-label"><?= htmlspecialchars($item['label'], ENT_QUOTES, 'UTF-8') ?></span>
-        </a>
-      <?php endforeach; ?>
-      <?php if ($isLoggedIn): ?>
-        <form class="dp-nav-logout" action="logout.php" method="post">
-          <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(csrf_token(), ENT_QUOTES, 'UTF-8') ?>">
-          <input type="hidden" name="lang" value="<?= htmlspecialchars($lang, ENT_QUOTES, 'UTF-8') ?>">
-          <button class="dp-nav-login" type="submit"><?= htmlspecialchars($navCopy['logout'], ENT_QUOTES, 'UTF-8') ?></button>
-        </form>
-      <?php endif; ?>
-    </nav>
   </div>
 </header><main class="dp-main">

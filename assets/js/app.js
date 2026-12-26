@@ -2,6 +2,13 @@
   const isNepali = document.documentElement.lang === 'ne';
   const copy = (en, np) => isNepali ? np : en;
 
+  const header = document.querySelector('.dp-header');
+  if (header) {
+    const updateHeader = () => header.classList.toggle('is-scrolled', window.scrollY > 8);
+    window.addEventListener('scroll', updateHeader, { passive: true });
+    updateHeader();
+  }
+
   const navToggle = document.getElementById('dpNavToggle');
   const navMenu = document.getElementById('dpNavMenu');
   if (navToggle && navMenu) {
@@ -156,7 +163,10 @@
     });
     const result = await readApiJson(response);
     if (!result || !['HIGH', 'MEDIUM', 'LOW', 'NONE'].includes(result.level)
-      || !Number.isFinite(result.score) || !Array.isArray(result.flags) || !Array.isArray(result.domains)) {
+      || !Number.isFinite(result.score) || !Array.isArray(result.flags) || !Array.isArray(result.domains)
+      || !Array.isArray(result.risk_factors)
+      || result.risk_factors.some((factor) => !factor || typeof factor.label !== 'string'
+        || !Number.isInteger(factor.points) || factor.points < 0 || typeof factor.detected !== 'boolean')) {
       throw new Error(copy('The analysis response was invalid.', 'विश्लेषणको प्रतिक्रिया अमान्य छ।'));
     }
     return result;
@@ -184,6 +194,30 @@
     badge.className = `dp-risk ${levelClass}`;
     badge.textContent = `${levelLabel}${Number.isFinite(result.score) ? ` · ${copy('pattern points', 'ढाँचा अङ्क')} ${result.score}/100` : ''}`;
     container.append(badge);
+
+    const scoreBreakdown = document.createElement('section');
+    scoreBreakdown.className = 'dp-score-breakdown';
+    const breakdownTitle = document.createElement('strong');
+    breakdownTitle.textContent = copy('Point breakdown', 'अङ्क विवरण');
+    const breakdownGrid = document.createElement('div');
+    breakdownGrid.className = 'dp-score-breakdown-grid';
+    result.risk_factors.forEach((factor) => {
+      const factorRow = document.createElement('div');
+      factorRow.className = `dp-score-factor${factor.detected ? ' is-detected' : ''}`;
+      const factorLabel = document.createElement('span');
+      factorLabel.textContent = factor.label;
+      const factorPoints = document.createElement('strong');
+      factorPoints.textContent = factor.detected ? `+${factor.points}` : `0 ${copy('points', 'अङ्क')}`;
+      factorRow.append(factorLabel, factorPoints);
+      breakdownGrid.append(factorRow);
+    });
+    const breakdownNote = document.createElement('p');
+    breakdownNote.textContent = copy(
+      'Detected signal weights are added once per category and capped at 100. This score is not a probability or a safety guarantee.',
+      'भेटिएका सङ्केतका अङ्क प्रत्येक प्रकारमा एकपटक जोडिन्छन् र १०० मा सीमित हुन्छन्। यो सम्भाव्यता वा सुरक्षाको ग्यारेन्टी होइन।'
+    );
+    scoreBreakdown.append(breakdownTitle, breakdownGrid, breakdownNote);
+    container.append(scoreBreakdown);
 
     const flags = Array.isArray(result.flags) ? result.flags : [];
     if (flags.length) {
@@ -237,21 +271,61 @@
       }
       domains.forEach((domain) => {
         const row = document.createElement('div');
-        row.className = `dp-domain-row ${domain.official ? 'dp-domain-safe' : 'dp-domain-warning'}`;
+        row.className = `dp-domain-row ${domain.matches_reference ? 'dp-domain-match' : 'dp-domain-warning'}`;
         const icon = document.createElement('span');
-        icon.textContent = domain.official ? '✓' : '×';
+        icon.textContent = domain.matches_reference ? '↔' : '×';
         const details = document.createElement('div');
         const title = document.createElement('strong');
-        title.textContent = domain.official ? copy('Matches reference domain', 'सन्दर्भ डोमेनसँग मेल') : copy('Does not match reference', 'सन्दर्भसँग मेल खाँदैन');
+        title.textContent = domain.matches_reference
+          ? copy('Matches entered reference domain or its subdomain', 'राखिएको सन्दर्भ डोमेन वा यसको सबडोमेनसँग मेल')
+          : domain.same_name_different_suffix
+          ? copy('Similar name, different registered domain', 'नाम उस्तै, दर्ता डोमेन फरक')
+          : copy('Does not match entered reference', 'राखिएको सन्दर्भसँग मेल खाँदैन');
         const host = document.createElement('small');
-        host.textContent = `${domain.host}${domain.secure ? '' : ` · ${copy('not HTTPS', 'HTTPS छैन')}`}${domain.punycode ? ' · punycode' : ''}`;
-        details.append(title, host);
+        host.className = 'dp-domain-host';
+        host.textContent = domain.host;
+        const metadata = document.createElement('small');
+        metadata.className = 'dp-domain-meta';
+        const country = domain.tld_country ? ` (${domain.tld_country})` : '';
+        const scheme = domain.scheme === 'https'
+          ? 'HTTPS'
+          : domain.scheme === 'http'
+          ? copy('HTTP (not encrypted)', 'HTTP (इन्क्रिप्टेड छैन)')
+          : domain.scheme === 'unspecified'
+          ? copy('scheme not shown', 'ठेगाना योजना देखाइएको छैन')
+          : domain.scheme;
+        const identityNote = domain.internationalized
+          ? copy(' · internationalized / punycode hostname', ' · अन्तर्राष्ट्रियकृत / punycode होस्टनाम')
+          : '';
+        const comparisonNote = domain.same_name_different_suffix
+          ? copy(' · same base label does not mean same owner', ' · आधार नाम उस्तै हुँदैमा मालिक उही हुँदैन')
+          : '';
+        const ending = domain.suffix || domain.tld || copy('not applicable', 'लागू हुँदैन');
+        metadata.textContent = `${copy('Ending', 'डोमेन अन्त्य')}: ${ending} · ${domain.tld_type}${country} · ${scheme}${identityNote}${comparisonNote}`;
+        details.append(title, host, metadata);
         row.append(icon, details);
         domainsOutput.append(row);
       });
     };
+    const clearAnalysisResults = () => {
+      output?.replaceChildren();
+      domainsOutput?.replaceChildren();
+    };
+    const markAnalysisStale = () => {
+      if (!output?.children.length && !domainsOutput?.children.length && !status.textContent) return;
+      clearAnalysisResults();
+      if (officialDisplay) {
+        officialDisplay.textContent = escapeDomainInput(officialInput?.value || '')
+          || copy('Enter a valid domain', 'वैध डोमेन लेख्नुहोस्');
+      }
+      status.textContent = copy(
+        'Input changed. Analyze again to refresh the results.',
+        'इनपुट परिवर्तन भयो। नतिजा अद्यावधिक गर्न फेरि विश्लेषण गर्नुहोस्।'
+      );
+    };
 
     const runAnalysis = async () => {
+      clearAnalysisResults();
       const text = analyzerInput.value.trim();
       if (!text) {
         status.textContent = copy('Paste a message or URL before analyzing.', 'विश्लेषण गर्नुअघि सन्देश वा URL राख्नुहोस्।');
@@ -280,8 +354,11 @@
       }
     };
 
+    analyzerInput.addEventListener('input', markAnalysisStale);
+    officialInput?.addEventListener('input', markAnalysisStale);
     const sampleButton = document.getElementById('loadScamSample');
     sampleButton?.addEventListener('click', async () => {
+      clearAnalysisResults();
       sampleButton.disabled = true;
       status.textContent = copy('Loading sample…', 'नमुना लोड हुँदैछ…');
       try {
@@ -397,37 +474,69 @@
     const emailButton = document.getElementById('emailReport');
     const draftStatus = document.getElementById('reportDraftStatus');
     const reportLetterDate = document.getElementById('reportLetterDate');
+    const reviewPanel = document.getElementById('reportReview');
+    const verificationStatus = document.getElementById('reportVerificationStatus');
+    const verificationChecks = document.getElementById('reportVerificationChecks');
+    const accuracyConfirm = document.getElementById('reportAccuracyConfirm');
+    const emailConsent = document.getElementById('reportEmailConsent');
+    const contactInput = document.getElementById('applicantContact');
+    const incidentDateInput = document.getElementById('incidentDate');
+    const incidentDateUnknown = document.getElementById('incidentDateUnknown');
     const hashStatus = document.createElement('p');
     hashStatus.className = 'dp-muted dp-small';
     hashStatus.setAttribute('aria-live', 'polite');
     hashList?.after(hashStatus);
     let fingerprints = [];
     let selectionId = 0;
+    let hashingEvidence = false;
     let signatureObjectUrl = '';
     let letterText = '';
     let draftGeneration = 0;
+    let reportActionsReady = false;
     const signatureSizeLimit = 10 * 1024 * 1024;
     const evidenceFileSizeLimit = 10 * 1024 * 1024;
     const evidenceFileCountLimit = 5;
     const isSupportedSignature = (file) => file.type !== 'image/svg+xml'
       && (file.type.startsWith('image/') || /\.(?:avif|bmp|gif|heic|heif|jpe?g|png|tiff?|webp)$/i.test(file.name));
+    const validateApplicantContact = () => {
+      const contact = contactInput.value.trim();
+      const emailIsValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact);
+      const phoneDigits = contact.replace(/\D/g, '');
+      const phoneIsValid = /^\+?[\d\s().-]+$/.test(contact) && phoneDigits.length >= 7 && phoneDigits.length <= 15;
+      contactInput.setCustomValidity(emailIsValid || phoneIsValid
+        ? ''
+        : copy('Enter a valid email address or phone number.', 'मान्य इमेल ठेगाना वा फोन नम्बर राख्नुहोस्।'));
+    };
+    const updateIncidentDateRequirement = () => {
+      incidentDateInput.required = !incidentDateUnknown.checked;
+      incidentDateInput.disabled = incidentDateUnknown.checked;
+      if (incidentDateUnknown.checked) incidentDateInput.setCustomValidity('');
+    };
+    contactInput.addEventListener('input', validateApplicantContact);
+    contactInput.addEventListener('change', validateApplicantContact);
+    incidentDateInput.addEventListener('input', () => incidentDateInput.setCustomValidity(''));
+    incidentDateInput.addEventListener('change', () => incidentDateInput.setCustomValidity(''));
+    incidentDateUnknown.addEventListener('change', updateIncidentDateRequirement);
+    updateIncidentDateRequirement();
+    validateApplicantContact();
     const createEmailDraftHref = () => {
       const recipient = reportForm.dataset.bureauEmail?.trim() || '';
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(recipient)) return '';
+      if (!letterText || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(recipient)) return '';
       const applicantName = document.getElementById('applicantName').value.trim().replace(/[\r\n]+/g, ' ');
-      const applicantContact = document.getElementById('applicantContact').value.trim().replace(/[\r\n]+/g, ' ');
-      const subject = `${copy('Cyber incident complaint', 'साइबर घटनाको उजुरी')} — ${applicantName}`;
-      const body = copy(
-        `Dear Nepal Police Cyber Bureau,\n\nI have prepared a citizen complaint draft for a cyber incident.\nApplicant: ${applicantName}\nContact: ${applicantContact || 'Not provided'}\n\nPlease review my report and advise me on the official next steps. I will attach the PDF saved from Digital Prahari before sending.\n\nRegards,\n${applicantName}`,
-        `नेपाल प्रहरी साइबर ब्युरोलाई,\n\nमैले साइबर घटनाको उजुरी मस्यौदा तयार गरेको छु।\nउजुरीकर्ता: ${applicantName}\nसम्पर्क: ${applicantContact || 'उल्लेख गरिएको छैन'}\n\nकृपया मेरो विवरण जाँच गरी आधिकारिक अर्को प्रक्रियाबारे जानकारी दिनुहोस्। पठाउनुअघि डिजिटल प्रहरीबाट सुरक्षित गरेको PDF म संलग्न गर्नेछु।\n\nभवदीय,\n${applicantName}`
-      );
-      return `mailto:${recipient}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+      const incidentType = document.getElementById('incidentType').selectedOptions[0]?.textContent.trim() || '';
+      const subject = `${copy('Cyber incident report', 'साइबर घटना रिपोर्ट')} — ${incidentType} — ${applicantName}`;
+      const body = `${letterText}\n\n${copy(
+        'Reminder: Attach the saved PDF, signed letter, and original evidence yourself before sending.',
+        'स्मरण: पठाउनुअघि सुरक्षित गरेको PDF, हस्ताक्षर गरिएको पत्र र मूल प्रमाण आफैँ संलग्न गर्नुहोस्।'
+      )}`;
+      return `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(recipient)}&su=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
     };
     const setReportActionsEnabled = (enabled) => {
+      reportActionsReady = enabled;
       copyButton.disabled = !enabled;
       downloadButton.disabled = !enabled;
       printButton.disabled = !enabled;
-      if (!enabled) {
+      if (!enabled || !accuracyConfirm.checked || !emailConsent.checked) {
         emailButton.removeAttribute('href');
         emailButton.setAttribute('aria-disabled', 'true');
         emailButton.tabIndex = -1;
@@ -451,13 +560,19 @@
       if (reportPaper.hidden) return;
       draftGeneration += 1;
       setReportActionsEnabled(false);
+      reviewPanel.hidden = true;
+      accuracyConfirm.checked = false;
+      emailConsent.checked = false;
       draftStatus.textContent = copy(
-        'Details changed. Create the draft again before copying, downloading, or printing.',
-        'विवरण परिवर्तन भयो। प्रतिलिपि, डाउनलोड वा प्रिन्ट गर्नुअघि मस्यौदा फेरि बनाउनुहोस्।'
+        'Details changed. Create and review the report again before using its actions.',
+        'विवरण परिवर्तन भयो। रिपोर्टका विकल्प प्रयोग गर्नुअघि रिपोर्ट फेरि तयार गरी समीक्षा गर्नुहोस्।'
       );
     };
     reportForm.addEventListener('input', markDraftOutdated);
     reportForm.addEventListener('change', markDraftOutdated);
+    const updateEmailConsent = () => setReportActionsEnabled(reportActionsReady);
+    accuracyConfirm.addEventListener('change', updateEmailConsent);
+    emailConsent.addEventListener('change', updateEmailConsent);
 
     signatureInput?.addEventListener('change', () => {
       const file = signatureInput.files?.[0];
@@ -484,11 +599,13 @@
     fileInput?.addEventListener('change', async () => {
       const currentSelection = ++selectionId;
       fingerprints = [];
+      hashingEvidence = false;
+      markDraftOutdated();
       hashList.replaceChildren();
       const files = Array.from(fileInput.files || []);
       if (!files.length) {
         markDraftOutdated();
-        if (output.hidden) hashStatus.textContent = '';
+        if (reportPaper.hidden) hashStatus.textContent = '';
         return;
       }
       if (files.length > evidenceFileCountLimit || files.some((file) => file.size > evidenceFileSizeLimit)) {
@@ -499,6 +616,7 @@
         markDraftOutdated();
         return;
       }
+      hashingEvidence = true;
       hashStatus.textContent = copy('Hashing selected files in this browser…', 'यस ब्राउजरमा फाइल ह्यास हुँदैछ…');
       try {
         const hashedFiles = [];
@@ -508,6 +626,7 @@
           hashedFiles.push({ name: file.name, size: file.size, hash });
         }
         fingerprints = hashedFiles;
+        hashingEvidence = false;
         fingerprints.forEach((item) => {
           const row = document.createElement('div');
           row.className = 'dp-hash-item';
@@ -518,13 +637,14 @@
           row.append(title, value);
           hashList.append(row);
         });
-        if (output.hidden) {
+        if (reportPaper.hidden) {
           hashStatus.textContent = copy('Hashes generated locally. Files were not uploaded.', 'स्थानीय रूपमा ह्यास बनाइयो। फाइल अपलोड भएन।');
         } else {
           markDraftOutdated();
         }
       } catch (error) {
         if (currentSelection !== selectionId) return;
+        hashingEvidence = false;
         hashStatus.textContent = `${copy('File hashing failed: ', 'फाइल ह्यास गर्न सकिएन: ')}${error.message}`;
       }
     });
@@ -548,19 +668,46 @@
         signatureInput.focus();
         return;
       }
+      validateApplicantContact();
+      if (!contactInput.checkValidity()) {
+        contactInput.reportValidity();
+        contactInput.focus();
+        return;
+      }
+      const selectedEvidenceFiles = Array.from(fileInput.files || []);
+      if (hashingEvidence || selectedEvidenceFiles.length !== fingerprints.length) {
+        draftStatus.textContent = copy(
+          'Wait for evidence checks to finish, or remove files that could not be fingerprinted, then try again.',
+          'प्रमाण जाँच पूरा हुन पर्खनुहोस् वा फिङ्गरप्रिन्ट बन्न नसकेका फाइल हटाएर फेरि प्रयास गर्नुहोस्।'
+        );
+        fileInput.focus();
+        return;
+      }
+      const incidentDate = incidentDateUnknown.checked ? '' : incidentDateInput.value;
+      const incidentDateValue = incidentDate ? new Date(incidentDate) : null;
+      if (incidentDateValue && incidentDateValue.getTime() > Date.now()) {
+        incidentDateInput.setCustomValidity(copy('The incident date cannot be in the future.', 'घटनाको मिति भविष्यको हुन सक्दैन।'));
+        incidentDateInput.reportValidity();
+        incidentDateInput.focus();
+        return;
+      }
+      incidentDateInput.setCustomValidity('');
       const applicantName = document.getElementById('applicantName').value.trim();
-      const applicantContact = document.getElementById('applicantContact').value.trim();
+      const applicantContact = contactInput.value.trim();
       const applicantLocation = document.getElementById('applicantLocation').value.trim();
-      const incidentDate = document.getElementById('incidentDate').value;
       const incidentTypeSelect = document.getElementById('incidentType');
       const incidentType = incidentTypeSelect.selectedOptions[0]?.textContent.trim() || incidentTypeSelect.value;
+      const incidentOutcomeSelect = document.getElementById('incidentOutcome');
+      const incidentOutcome = incidentOutcomeSelect.selectedOptions[0]?.textContent.trim() || '';
       const incidentPlatform = document.getElementById('incidentPlatform').value.trim();
       const incidentLoss = document.getElementById('incidentLoss').value.trim();
       const narrative = document.getElementById('incidentNarrative').value.trim();
       const actionsTaken = document.getElementById('actionsTaken').value.trim();
       const notProvided = copy('Not provided', 'उल्लेख गरिएको छैन');
-      const dateText = incidentDate
-        ? new Date(incidentDate).toLocaleString(isNepali ? 'ne-NP' : 'en-GB', { dateStyle: 'long', timeStyle: 'short' })
+      const dateText = incidentDateUnknown.checked
+        ? copy('Unknown; applicant could not provide it', 'थाहा छैन; उजुरीकर्ताले दिन सक्नुभएन')
+        : incidentDate
+        ? incidentDateValue.toLocaleString(isNepali ? 'ne-NP' : 'en-GB', { dateStyle: 'long', timeStyle: 'short' })
         : notProvided;
       const preparedDate = new Date().toLocaleDateString(isNepali ? 'ne-NP' : 'en-GB', {
         year: 'numeric',
@@ -585,8 +732,8 @@
         copy('Respected Sir/Madam,', 'महोदय/महोदया,'),
         '',
         copy(
-          'I respectfully submit this complaint about a digital incident that affected me. My details and the incident information are provided below.',
-          'मलाई असर परेको डिजिटल घटनाबारे यो उजुरी विनम्रतापूर्वक पेश गर्दछु। मेरो विवरण र घटनासम्बन्धी जानकारी तल दिएको छु।'
+          'I respectfully submit this report about a cyber incident or suspicious contact. The reported outcome below reflects my experience.',
+          'साइबर घटना वा शङ्कास्पद सम्पर्कबारे यो रिपोर्ट विनम्रतापूर्वक पेश गर्दछु। तल उल्लेख गरिएको परिणाम मेरो अनुभवमा आधारित छ।'
         ),
         '',
         `${copy('Applicant name', 'उजुरीकर्ताको नाम')}: ${applicantName || notProvided}`,
@@ -596,6 +743,7 @@
         copy('Incident details', 'घटनाको विवरण'),
         `${copy('Approximate date and time', 'घटनाको अनुमानित मिति र समय')}: ${dateText}`,
         `${copy('Incident type', 'घटनाको प्रकार')}: ${incidentType}`,
+        `${copy('Reported outcome (as selected by the applicant)', 'उजुरीकर्ताले छानेको परिणाम')}: ${incidentOutcome}`,
         `${copy('Platform or service', 'प्लेटफर्म वा सेवा')}: ${incidentPlatform || notProvided}`,
         `${copy('Approximate financial loss', 'अनुमानित आर्थिक क्षति')}: ${incidentLoss || notProvided}`,
         '',
@@ -673,6 +821,34 @@
       reportPaper.hidden = false;
       output.hidden = false;
       document.getElementById('reportEmpty').hidden = true;
+      reviewPanel.hidden = false;
+      accuracyConfirm.checked = false;
+      emailConsent.checked = false;
+      verificationStatus.classList.toggle('is-caution', incidentOutcomeSelect.value === 'suspicious_only');
+      verificationStatus.textContent = incidentOutcomeSelect.value === 'suspicious_only'
+        ? copy(
+          'Suspicious contact only: no direct loss or harm is reported. This is not a finding that fraud occurred.',
+          'शङ्कास्पद सम्पर्क मात्र: प्रत्यक्ष क्षति वा हानि उल्लेख छैन। यो ठगी भएको निष्कर्ष होइन।'
+        )
+        : copy(
+          'Local screening complete: the report is ready for your review, but this does not verify that fraud occurred.',
+          'स्थानीय जाँच पूरा भयो: रिपोर्ट तपाईंको समीक्षाका लागि तयार छ, तर यसले ठगी भएको प्रमाणित गर्दैन।'
+        );
+      const checkLines = [
+        copy('Required applicant, contact, incident type, outcome, and narrative details are present.', 'आवश्यक उजुरीकर्ता, सम्पर्क, घटना प्रकार, परिणाम र विवरण उपलब्ध छन्।'),
+        incidentDateUnknown.checked
+          ? copy('The incident date is explicitly marked as unknown.', 'घटनाको मिति थाहा नभएको स्पष्ट रूपमा उल्लेख गरिएको छ।')
+          : copy('The incident date is present and is not in the future.', 'घटनाको मिति उपलब्ध छ र भविष्यको होइन।'),
+        copy(`Reported outcome: ${incidentOutcome}. This is applicant-provided information, not independently verified.`, `उल्लेख गरिएको परिणाम: ${incidentOutcome}. यो उजुरीकर्ताले दिएको जानकारी हो, स्वतन्त्र रूपमा प्रमाणित गरिएको होइन।`),
+        fingerprints.length
+          ? copy(`${fingerprints.length} evidence file(s) fingerprinted locally; originals are still required as attachments.`, `${fingerprints.length} प्रमाण फाइलको फिङ्गरप्रिन्ट स्थानीय रूपमा बनाइयो; मूल फाइल अझै संलग्न गर्नुपर्छ।`)
+          : copy('No evidence file was selected. You may still prepare a report; attach evidence separately if available.', 'कुनै प्रमाण फाइल छानिएको छैन। रिपोर्ट तयार गर्न सकिन्छ; उपलब्ध भए प्रमाण छुट्टै संलग्न गर्नुहोस्।'),
+      ];
+      verificationChecks.replaceChildren(...checkLines.map((line) => {
+        const item = document.createElement('li');
+        item.textContent = line;
+        return item;
+      }));
       setReportActionsEnabled(!signatureFile);
       const preparedMessage = copy('Complaint letter draft prepared in this browser only.', 'उजुरी पत्रको मस्यौदा यस ब्राउजरमा मात्र तयार भयो।');
       hashStatus.textContent = fingerprints.length
@@ -710,8 +886,8 @@
         return;
       }
       draftStatus.textContent = copy(
-        'Your email app should open. Attach the saved PDF and press Send there; nothing has been sent yet.',
-        'तपाईंको इमेल एप खुल्नुपर्छ। सुरक्षित गरेको PDF संलग्न गरी त्यहाँबाट पठाउनुहोस्; अहिलेसम्म केही पठाइएको छैन।'
+        'Gmail opens with your report details. Attach the PDF, signature, and original evidence, review the draft, and press Send yourself.',
+        'तपाईंको रिपोर्ट विवरणसहित Gmail खुल्छ। PDF, हस्ताक्षर र मूल प्रमाण संलग्न गरी मस्यौदा समीक्षा गरेर आफैँ Send थिच्नुहोस्।'
       );
     });
   }

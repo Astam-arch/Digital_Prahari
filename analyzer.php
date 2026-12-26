@@ -47,13 +47,14 @@ require __DIR__ . '/includes/header.php';
       </div>
       <div class="dp-domain-card">
         <div class="dp-row-between"><h3><?= htmlspecialchars(dp_t('Domain comparison', 'डोमेन तुलना'), ENT_QUOTES, 'UTF-8') ?></h3><span class="dp-pill"><?= htmlspecialchars(dp_t('Compare before you tap', 'खोल्नुअघि तुलना'), ENT_QUOTES, 'UTF-8') ?></span></div>
-        <div class="dp-domain-row dp-domain-official"><span>✓</span><div><strong><?= htmlspecialchars(dp_t('Official reference', 'आधिकारिक सन्दर्भ'), ENT_QUOTES, 'UTF-8') ?></strong><small id="officialDomainDisplay">esewa.com.np</small></div></div>
+        <div class="dp-domain-row dp-domain-reference"><span>↔</span><div><strong><?= htmlspecialchars(dp_t('Reference you entered', 'तपाईंले राख्नुभएको सन्दर्भ'), ENT_QUOTES, 'UTF-8') ?></strong><small id="officialDomainDisplay"><?= htmlspecialchars((string) ($config['default_official_domain'] ?? 'esewa.com.np'), ENT_QUOTES, 'UTF-8') ?></small></div></div>
+        <p class="dp-domain-note"><?= htmlspecialchars(dp_t('.fr is France, .us is the United States, and .np is Nepal. .com and .xyz are generic endings. Similar names with different endings are different domains. Ending labels are format-based; no DNS, registration, or reputation lookup is performed. No ending proves a site is safe or fraudulent, and the reference you enter is not independently verified.', '.fr फ्रान्स, .us संयुक्त राज्य अमेरिका र .np नेपालका डोमेन अन्त्य हुन्। .com र .xyz सामान्य अन्त्य हुन्। फरक अन्त्य भएका उस्तै नामका डोमेन छुट्टाछुट्टै हुन्छन्। अन्त्यको वर्गीकरण ढाँचामा आधारित छ; DNS, दर्ता वा प्रतिष्ठा खोजी हुँदैन। कुनै अन्त्यले साइट सुरक्षित वा ठगी भएको प्रमाणित गर्दैन र तपाईंले राख्नुभएको सन्दर्भ स्वतन्त्र रूपमा जाँचिँदैन।'), ENT_QUOTES, 'UTF-8') ?></p>
         <div id="domainComparisons"><p class="dp-muted dp-small"><?= htmlspecialchars(dp_t('Suspicious domains found in the message will appear here.', 'सन्देशमा भेटिएका शङ्कास्पद डोमेन यहाँ देखिनेछन्।'), ENT_QUOTES, 'UTF-8') ?></p></div>
       </div>
       <div class="dp-alert dp-alert-warn"><strong><?= htmlspecialchars(dp_t('OTP & call guard', 'OTP र कल सुरक्षा'), ENT_QUOTES, 'UTF-8') ?></strong><p><?= htmlspecialchars(dp_t('Never share OTP/MPIN or install remote-access apps for a caller. Call the organization using the number in its official app.', 'OTP/MPIN नदिनुहोस् र फोन गर्ने व्यक्तिका लागि रिमोट पहुँच एप नहाल्नुहोस्। आधिकारिक एपमा भएको नम्बरमा आफैँ फोन गर्नुहोस्।'), ENT_QUOTES, 'UTF-8') ?></p></div>
       <div class="dp-alert dp-alert-info"><strong><?= htmlspecialchars(dp_t('QR / slip safety', 'QR / रसिद सुरक्षा'), ENT_QUOTES, 'UTF-8') ?></strong><p><?= htmlspecialchars(dp_t('Confirm the merchant and amount inside your own official payment app. A screenshot or QR image alone cannot prove a payment.', 'आफ्नो आधिकारिक भुक्तानी एपमा व्यापारी र रकम पुष्टि गर्नुहोस्। स्क्रिनसट वा QR तस्बिरले मात्र भुक्तानी प्रमाणित गर्दैन।'), ENT_QUOTES, 'UTF-8') ?></p></div>
       <a class="dp-btn dp-btn-ghost dp-btn-wide" href="report.php?lang=<?= htmlspecialchars($lang, ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars(dp_t('Prepare a Cyber Bureau report', 'साइबर ब्युरो रिपोर्ट तयार गर्नुहोस्'), ENT_QUOTES, 'UTF-8') ?> <span aria-hidden="true">→</span></a>
     </section>
-  </div>
+  </div>  
 </section>
 <?php require __DIR__ . '/includes/footer.php'; ?>
