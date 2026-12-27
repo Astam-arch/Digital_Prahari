@@ -312,6 +312,21 @@
     const output = document.getElementById('analysisResult');
     const status = document.getElementById('analysisStatus');
     const domainsOutput = document.getElementById('domainComparisons');
+    const characterCount = document.getElementById('analyzerCharacterCount');
+    const clearInputButton = document.getElementById('clearAnalysisInput');
+    const copySummaryButton = document.getElementById('copyAnalysisSummary');
+    const actionStatus = document.getElementById('analysisActionStatus');
+    const analyzerEncoder = new TextEncoder();
+    let latestAnalysisResult = null;
+    const getInputByteLength = () => analyzerEncoder.encode(analyzerInput.value.trim()).length;
+    const updateCharacterCount = () => {
+      const byteLength = getInputByteLength();
+      if (characterCount) {
+        characterCount.textContent = `${byteLength.toLocaleString()} / 12,000 ${copy('bytes', 'बाइट')}`;
+        characterCount.classList.toggle('is-over-limit', byteLength > 12000);
+      }
+      return byteLength;
+    };
 
     const showDomains = (domains) => {
       if (!domainsOutput) return;
@@ -565,6 +580,9 @@
     const clearAnalysisResults = () => {
       output?.replaceChildren();
       domainsOutput?.replaceChildren();
+      latestAnalysisResult = null;
+      if (copySummaryButton) copySummaryButton.hidden = true;
+      if (actionStatus) actionStatus.textContent = '';
     };
     const markAnalysisStale = () => {
       if (!output?.children.length && !domainsOutput?.children.length && !status.textContent) return;
@@ -583,40 +601,101 @@
         analyzerInput.focus();
         return;
       }
+      if (getInputByteLength() > 12000) {
+        status.textContent = copy(
+          'This text is over the 12,000-byte limit. Shorten it and analyze again.',
+          'यो पाठ १२,००० बाइटको सीमाभन्दा लामो छ। छोट्याएर फेरि विश्लेषण गर्नुहोस्।'
+        );
+        analyzerInput.focus();
+        return;
+      }
       analyzeButton.disabled = true;
       if (sampleButton) sampleButton.disabled = true;
+      if (clearInputButton) clearInputButton.disabled = true;
       status.textContent = copy('Checking warning signs and live domain status…', 'चेतावनी संकेत र प्रत्यक्ष डोमेन स्थिति जाँच हुँदैछ…');
       try {
         const data = await requestScamAnalysis(text, analyzeButton.dataset.csrfToken);
+        latestAnalysisResult = data;
         renderRisk(output, data);
         showDomains(data.domains);
+        if (copySummaryButton) copySummaryButton.hidden = false;
         status.textContent = copy('Analysis complete. Online status is not proof that a site is trustworthy.', 'विश्लेषण पूरा भयो। अनलाइन स्थिति साइट विश्वासयोग्य भएको प्रमाण होइन।');
       } catch (error) {
         status.textContent = `${copy('Analysis could not be completed: ', 'विश्लेषण पूरा हुन सकेन: ')}${error.message}`;
       } finally {
         analyzeButton.disabled = false;
         if (sampleButton) sampleButton.disabled = false;
+        if (clearInputButton) clearInputButton.disabled = false;
       }
     };
 
-    analyzerInput.addEventListener('input', markAnalysisStale);
+    updateCharacterCount();
+    analyzerInput.addEventListener('input', () => {
+      updateCharacterCount();
+      markAnalysisStale();
+    });
+    analyzerInput.addEventListener('keydown', (event) => {
+      if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') {
+        event.preventDefault();
+        runAnalysis();
+      }
+    });
     const sampleButton = document.getElementById('loadScamSample');
     sampleButton?.addEventListener('click', async () => {
       clearAnalysisResults();
       sampleButton.disabled = true;
+      if (clearInputButton) clearInputButton.disabled = true;
       status.textContent = copy('Loading sample…', 'नमुना लोड हुँदैछ…');
       try {
         analyzerInput.value = await loadScamSample();
+        updateCharacterCount();
         await runAnalysis();
       } catch (error) {
         status.textContent = `${copy('Sample could not be loaded: ', 'नमुना लोड गर्न सकिएन: ')}${error.message}`;
       } finally {
         sampleButton.disabled = false;
         analyzeButton.disabled = false;
+        if (clearInputButton) clearInputButton.disabled = false;
       }
     });
 
+    clearInputButton?.addEventListener('click', () => {
+      analyzerInput.value = '';
+      updateCharacterCount();
+      clearAnalysisResults();
+      status.textContent = copy('Input and results cleared.', 'इनपुट र नतिजा हटाइयो।');
+      analyzerInput.focus();
+    });
+
     analyzeButton.addEventListener('click', runAnalysis);
+
+    copySummaryButton?.addEventListener('click', async () => {
+      if (!latestAnalysisResult) return;
+      const result = latestAnalysisResult;
+      const lines = [
+        copy('Digital Prahari CyberShield summary', 'Digital Prahari CyberShield सारांश'),
+        `${copy('Risk level', 'जोखिम स्तर')}: ${result.level} (${result.score}/100)`,
+        `${copy('Signals', 'सङ्केत')}: ${result.flags.length ? `\n- ${result.flags.join('\n- ')}` : copy('No common signals detected.', 'सामान्य सङ्केत भेटिएनन्।')}`,
+      ];
+      if (result.domains.length) {
+        lines.push(
+          `${copy('Checked hosts', 'जाँचिएका होस्ट')}:`,
+          ...result.domains.map(({ host, online_check: check }) =>
+            `- ${host}: ${check.status}${check.http_status === null ? '' : ` (HTTP ${check.http_status})`}`
+          )
+        );
+      }
+      lines.push(copy('This pattern-based check is not a safety guarantee.', 'यो ढाँचा-आधारित जाँच सुरक्षाको ग्यारेन्टी होइन।'));
+      try {
+        await navigator.clipboard.writeText(lines.join('\n'));
+        actionStatus.textContent = copy(
+          'Safe summary copied. Your message and URL paths/queries were excluded.',
+          'सुरक्षित सारांश प्रतिलिपि भयो। तपाईंको सन्देश र URL पथ/query समावेश गरिएन।'
+        );
+      } catch (error) {
+        actionStatus.textContent = `${copy('Could not copy the summary: ', 'सारांश प्रतिलिपि हुन सकेन: ')}${error.message}`;
+      }
+    });
 
     const slipFile = document.getElementById('slipFile');
     const slipResult = document.getElementById('slipFileResult');

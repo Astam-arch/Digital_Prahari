@@ -19,9 +19,13 @@ require __DIR__ . '/includes/header.php';
       <div class="dp-stack">
         <label for="analyzerInput"><?= htmlspecialchars(dp_t('Suspicious message or link', 'शङ्कास्पद सन्देश वा लिङ्क'), ENT_QUOTES, 'UTF-8') ?></label>
         <textarea id="analyzerInput" rows="6" maxlength="12000" placeholder="<?= htmlspecialchars(dp_t('Example: https://example.com', 'उदाहरण: https://example.com'), ENT_QUOTES, 'UTF-8') ?>"></textarea>
-        <div class="dp-row-between">
+        <div class="dp-analyzer-input-meta">
           <span class="dp-muted dp-small"><?= htmlspecialchars(dp_t('Do not paste passwords, OTPs, or private links containing access tokens.', 'पासवर्ड, OTP वा पहुँच टोकन भएका निजी लिङ्क नराख्नुहोस्।'), ENT_QUOTES, 'UTF-8') ?></span>
-          <button class="dp-text-button" type="button" id="loadScamSample"><?= htmlspecialchars(dp_t('Load Nepal sample', 'नेपालको नमुना'), ENT_QUOTES, 'UTF-8') ?></button>
+          <span class="dp-analyzer-char-count" id="analyzerCharacterCount" aria-live="polite">0 / 12,000 bytes</span>
+        </div>
+        <div class="dp-analyzer-secondary-actions">
+          <button class="dp-btn dp-btn-ghost" type="button" id="loadScamSample"><?= htmlspecialchars(dp_t('Load Nepal sample', 'नेपालको नमुना'), ENT_QUOTES, 'UTF-8') ?></button>
+          <button class="dp-btn dp-btn-ghost" type="button" id="clearAnalysisInput"><?= htmlspecialchars(dp_t('Clear input', 'इनपुट हटाउनुहोस्'), ENT_QUOTES, 'UTF-8') ?></button>
         </div>
         <button class="dp-btn dp-btn-primary dp-btn-wide" type="button" id="analyzeMessage" data-csrf-token="<?= htmlspecialchars(csrf_token(), ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars(dp_t('Analyze risk signals', 'जोखिम संकेत विश्लेषण गर्नुहोस्'), ENT_QUOTES, 'UTF-8') ?></button>
         <p class="dp-muted dp-small" id="analysisStatus" aria-live="polite"></p>
@@ -43,6 +47,10 @@ require __DIR__ . '/includes/header.php';
       <div class="dp-risk-card" id="analysisResult" aria-live="polite">
         <span class="dp-risk dp-risk-low"><?= htmlspecialchars(dp_t('READY', 'तयार'), ENT_QUOTES, 'UTF-8') ?></span>
         <p><?= htmlspecialchars(dp_t('Analyze a message to see its risk indicators.', 'जोखिम सङ्केत हेर्न सन्देश विश्लेषण गर्नुहोस्।'), ENT_QUOTES, 'UTF-8') ?></p>
+      </div>
+      <div class="dp-analyzer-result-actions">
+        <button class="dp-btn dp-btn-ghost" type="button" id="copyAnalysisSummary" hidden title="<?= htmlspecialchars(dp_t('Copies risk signals and hostnames only; excludes your message and URL paths or query parameters.', 'जोखिम सङ्केत र होस्टनाम मात्र प्रतिलिपि गर्छ; सन्देश र URL पथ वा query प्यारामिटर समावेश हुँदैन।'), ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars(dp_t('Copy safe summary', 'सुरक्षित सारांश प्रतिलिपि'), ENT_QUOTES, 'UTF-8') ?></button>
+        <span class="dp-muted dp-small" id="analysisActionStatus" aria-live="polite"></span>
       </div>
       <div class="dp-domain-card">
         <div class="dp-row-between"><h3><?= htmlspecialchars(dp_t('Live website checks', 'प्रत्यक्ष वेबसाइट जाँच'), ENT_QUOTES, 'UTF-8') ?></h3><span class="dp-pill"><?= htmlspecialchars(dp_t('DNS + TLS + headers', 'DNS + TLS + हेडर'), ENT_QUOTES, 'UTF-8') ?></span></div>
