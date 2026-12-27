@@ -21,7 +21,7 @@ require __DIR__ . '/includes/header.php';
         <textarea id="analyzerInput" rows="6" maxlength="12000" placeholder="<?= htmlspecialchars(dp_t('Example: https://example.com', 'उदाहरण: https://example.com'), ENT_QUOTES, 'UTF-8') ?>"></textarea>
         <div class="dp-analyzer-input-meta">
           <span class="dp-muted dp-small"><?= htmlspecialchars(dp_t('Do not paste passwords, OTPs, or private links containing access tokens.', 'पासवर्ड, OTP वा पहुँच टोकन भएका निजी लिङ्क नराख्नुहोस्।'), ENT_QUOTES, 'UTF-8') ?></span>
-          <span class="dp-analyzer-char-count" id="analyzerCharacterCount" aria-live="polite">0 / 12,000 bytes</span>
+          <span class="dp-analyzer-char-count" id="analyzerCharacterCount" aria-live="off">0 / 12,000 bytes</span>
         </div>
         <div class="dp-analyzer-secondary-actions">
           <button class="dp-btn dp-btn-ghost" type="button" id="loadScamSample"><?= htmlspecialchars(dp_t('Load Nepal sample', 'नेपालको नमुना'), ENT_QUOTES, 'UTF-8') ?></button>

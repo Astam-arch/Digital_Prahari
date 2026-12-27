@@ -45,6 +45,7 @@
 
   const passwordInput = document.getElementById('passwordStrengthInput');
   if (passwordInput) {
+    const visibilityToggle = document.getElementById('passwordVisibilityToggle');
     const meter = document.getElementById('passwordStrengthMeter');
     const meterFill = document.getElementById('passwordStrengthFill');
     const strengthLabel = document.getElementById('passwordStrengthLabel');
@@ -117,6 +118,18 @@
 
       passwordInput.addEventListener('input', updatePasswordStrength);
     }
+    visibilityToggle?.addEventListener('click', () => {
+      const isVisible = passwordInput.type === 'password';
+      passwordInput.type = isVisible ? 'text' : 'password';
+      visibilityToggle.setAttribute('aria-pressed', String(isVisible));
+      visibilityToggle.textContent = isVisible
+        ? copy('Hide', 'लुकाउनुहोस्')
+        : copy('Show', 'देखाउनुहोस्');
+      visibilityToggle.setAttribute(
+        'aria-label',
+        isVisible ? copy('Hide password', 'पासवर्ड लुकाउनुहोस्') : copy('Show password', 'पासवर्ड देखाउनुहोस्')
+      );
+    });
   }
 
   const escapeDomainInput = (value) => {
@@ -594,6 +607,7 @@
     };
 
     const runAnalysis = async () => {
+      if (analyzeButton.disabled) return;
       clearAnalysisResults();
       const text = analyzerInput.value.trim();
       if (!text) {

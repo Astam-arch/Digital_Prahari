@@ -131,6 +131,17 @@ select option { color: var(--text); background: var(--panel); }
 .dp-muted { color: var(--muted); }
 .dp-sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; clip-path: inset(50%); }
 input[type="file"].dp-sr-only { width: 1px; min-height: 0; padding: 0; border: 0; }
+.dp-analyzer-input-meta { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.dp-analyzer-input-meta .dp-small { min-width: 0; line-height: 1.5; }
+.dp-analyzer-char-count { flex: 0 0 auto; color: #b8c8dc; font-size: 11px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.dp-analyzer-char-count.is-over-limit { color: #ffd177; font-weight: 700; }
+.dp-analyzer-secondary-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.dp-analyzer-secondary-actions .dp-btn { width: 100%; min-height: 44px; }
+.dp-analyzer-result-actions { display: flex; min-width: 0; align-items: center; flex-wrap: wrap; gap: 9px; margin-top: 10px; }
+.dp-analyzer-result-actions .dp-btn { min-height: 38px; }
+.dp-password-input-wrap { display: grid; min-width: 0; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+.dp-password-input-wrap input { min-width: 0; }
+.dp-password-visibility { min-width: 76px; }
 .dp-risk-card { min-height: 90px; padding: 15px; border: 1px solid rgba(111, 134, 165, .22); border-radius: 11px; background: rgba(7, 14, 25, .36); }
 .dp-risk-card > p { margin: 8px 0 0; color: #e0e8f3; font-size: 13px; }
 .dp-risk { display: inline-flex; min-height: 27px; align-items: center; padding: 3px 11px; border-radius: 999px; font-size: 11px; font-weight: 800; letter-spacing: .035em; }
@@ -467,6 +478,9 @@ input[type="file"].dp-sr-only { width: 1px; min-height: 0; padding: 0; border: 0
   .dp-page-heading { margin-bottom: 19px; }
   .dp-page-heading p { font-size: 13px; }
   .dp-panel { padding: 16px; }
+  .dp-analyzer-input-meta { flex-direction: column; gap: 4px; }
+  .dp-analyzer-result-actions { align-items: stretch; flex-direction: column; }
+  .dp-analyzer-result-actions .dp-btn { width: 100%; }
   .dp-first-aid-actions .dp-btn { flex: 1 1 100%; }
   .dp-report-page .dp-report-panel { padding: 17px; }
   @media (max-width: 340px) {

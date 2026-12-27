@@ -65,7 +65,10 @@ require __DIR__ . '/includes/header.php';
     </div>
     <div class="dp-stack">
       <label for="passwordStrengthInput"><?= htmlspecialchars(dp_t('Enter a password to check', 'जाँच्न पासवर्ड लेख्नुहोस्'), ENT_QUOTES, 'UTF-8') ?></label>
-      <input id="passwordStrengthInput" type="password" maxlength="256" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="passwordPrivacy">
+      <div class="dp-password-input-wrap">
+        <input id="passwordStrengthInput" type="password" maxlength="256" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="passwordPrivacy">
+        <button class="dp-btn dp-btn-ghost dp-password-visibility" id="passwordVisibilityToggle" type="button" aria-controls="passwordStrengthInput" aria-pressed="false" aria-label="<?= htmlspecialchars(dp_t('Show password', 'पासवर्ड देखाउनुहोस्'), ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars(dp_t('Show', 'देखाउनुहोस्'), ENT_QUOTES, 'UTF-8') ?></button>
+      </div>
       <p class="dp-muted dp-small" id="passwordPrivacy"><?= htmlspecialchars(dp_t('Analysis runs only in this browser. Do not reuse a password from another account.', 'विश्लेषण यस ब्राउजरमै हुन्छ। अर्को खातामा प्रयोग भएको पासवर्ड यहाँ नदोहोर्‍याउनुहोस्।'), ENT_QUOTES, 'UTF-8') ?></p>
     </div>
 
