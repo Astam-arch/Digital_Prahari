@@ -176,7 +176,8 @@
     const result = await readApiJson(response);
     const onlineStatuses = [
       'reachable', 'dns_error', 'dns_unresolved', 'no_public_address', 'tls_unverified',
-      'https_unreachable', 'unsupported_hostname', 'ip_address', 'unavailable', 'check_limit',
+      'https_unreachable', 'http_unreachable', 'unsupported_hostname', 'ip_address', 'unavailable',
+      'check_limit', 'unsupported_scheme', 'unsupported_port', 'url_too_long', 'invalid_url',
     ];
     if (!result || !['HIGH', 'MEDIUM', 'LOW', 'NONE', 'UNVERIFIED'].includes(result.level)
       || !Number.isFinite(result.score) || !Array.isArray(result.flags) || !Array.isArray(result.domains)
@@ -327,8 +328,12 @@
         const isHttpLink = domain.scheme === 'http';
         const isOtherScheme = !['https', 'http', 'unspecified'].includes(domain.scheme);
         const isReachable = check.status === 'reachable' && domain.scheme === 'https';
-        const isWarning = domain.platform_lookalike || domain.url_userinfo || domain.temporary_tunnel_host || isHttpLink || isOtherScheme
-          || ['dns_unresolved', 'no_public_address', 'tls_unverified', 'https_unreachable'].includes(check.status);
+        const responseStatus = check.http_status;
+        const isNotFound = check.status === 'reachable' && [404, 410].includes(responseStatus);
+        const isRedirect = check.status === 'reachable' && responseStatus >= 300 && responseStatus < 400;
+        const isErrorResponse = check.status === 'reachable' && responseStatus >= 400;
+        const isWarning = domain.platform_lookalike || domain.url_userinfo || domain.temporary_tunnel_host || isHttpLink || isOtherScheme || isNotFound || isRedirect || isErrorResponse
+          || ['dns_unresolved', 'no_public_address', 'tls_unverified', 'https_unreachable', 'http_unreachable'].includes(check.status);
         const row = document.createElement('div');
         row.className = `dp-domain-row ${isWarning ? 'dp-domain-warning' : isReachable ? 'dp-domain-online' : 'dp-domain-unknown'}`;
         const icon = document.createElement('span');
@@ -336,17 +341,56 @@
         const details = document.createElement('div');
         const title = document.createElement('strong');
         const statusMessages = {
-          reachable: copy('HTTPS endpoint is reachable; TLS certificate is valid', 'HTTPS पहुँचयोग्य छ; TLS प्रमाणपत्र मान्य छ'),
-          dns_error: copy('DNS lookup failed; HTTPS certificate was not checked. Security is unverified.', 'DNS खोजी असफल भयो; HTTPS प्रमाणपत्र जाँचिएन। सुरक्षा प्रमाणीकरण भएन।'),
-          dns_unresolved: copy('No DNS records found; no HTTPS certificate could be checked.', 'DNS रेकर्ड भेटिएन; HTTPS प्रमाणपत्र जाँच्न सकिएन।'),
+          reachable: copy('URL responded to a HEAD request; TLS certificate is valid for HTTPS.', 'URL ले HEAD अनुरोधको जवाफ दियो; HTTPS का लागि TLS प्रमाणपत्र मान्य छ।'),
+          dns_error: copy('DNS lookup failed; the URL was not checked.', 'DNS खोजी असफल भयो; URL जाँचिएन।'),
+          dns_unresolved: copy('HOST NOT FOUND — DNS returned no records during this check. This may be temporary.', 'होस्ट भेटिएन — यो जाँचमा DNS ले रेकर्ड दिएन। यो अस्थायी हुन सक्छ।'),
           no_public_address: copy('No public IP found; connection was blocked and security is unverified.', 'सार्वजनिक IP भेटिएन; जडान रोकियो र सुरक्षा प्रमाणीकरण भएन।'),
           tls_unverified: copy('WARNING: TLS handshake or certificate validation failed; do not trust this connection.', 'चेतावनी: TLS जडान वा प्रमाणपत्र प्रमाणीकरण असफल भयो; यो जडानमा विश्वास नगर्नुहोस्।'),
-          https_unreachable: copy('HTTPS did not respond; no certificate was verified. Security is unverified.', 'HTTPS ले प्रतिक्रिया दिएन; प्रमाणपत्र प्रमाणीकरण भएन। सुरक्षा प्रमाणीकरण भएन।'),
+          https_unreachable: copy('HTTPS did not respond; the URL could not be confirmed.', 'HTTPS ले प्रतिक्रिया दिएन; URL पुष्टि गर्न सकिएन।'),
+          http_unreachable: copy('HTTP did not respond; the URL could not be confirmed.', 'HTTP ले प्रतिक्रिया दिएन; URL पुष्टि गर्न सकिएन।'),
           unsupported_hostname: copy('Certificate was not checked for this hostname format; security is unverified.', 'यो होस्टनाम ढाँचाको प्रमाणपत्र जाँचिएन; सुरक्षा प्रमाणीकरण भएन।'),
           ip_address: copy('Raw IP address was not checked for a certificate; security is unverified.', 'कच्चा IP ठेगानाको प्रमाणपत्र जाँचिएन; सुरक्षा प्रमाणीकरण भएन।'),
-          unavailable: copy('Online check unavailable; certificate security is unverified.', 'अनलाइन जाँच उपलब्ध छैन; प्रमाणपत्र सुरक्षा प्रमाणीकरण भएन।'),
-          check_limit: copy('Not checked: per-message limit reached; security is unverified.', 'जाँचिएन: प्रति सन्देश सीमा पुग्यो; सुरक्षा प्रमाणीकरण भएन।'),
+          unavailable: copy('Online URL check is unavailable.', 'अनलाइन URL जाँच उपलब्ध छैन।'),
+          check_limit: copy('Not checked: the four-URL limit was reached.', 'जाँचिएन: चार URL को सीमा पुग्यो।'),
+          unsupported_scheme: copy('Not checked: only HTTP and HTTPS URLs are supported.', 'जाँचिएन: HTTP र HTTPS URL मात्र समर्थित छन्।'),
+          unsupported_port: copy('Not checked: only the standard HTTP and HTTPS ports are supported.', 'जाँचिएन: मानक HTTP र HTTPS पोर्ट मात्र समर्थित छन्।'),
+          url_too_long: copy('Not checked: this URL path and query exceed the check limit.', 'जाँचिएन: URL पथ र query जाँच सीमाभन्दा लामो छ।'),
+          invalid_url: copy('Not checked: this URL path contains unsupported characters.', 'जाँचिएन: URL पथमा असमर्थित अक्षर छन्।'),
         };
+        let responseSummary = statusMessages[check.status];
+        if (check.status === 'reachable') {
+          if (responseStatus === 404) {
+            responseSummary = copy(
+              'PAGE NOT FOUND — this URL returned HTTP 404. The hostname responded; this does not mean the whole website is offline.',
+              'पृष्ठ भेटिएन — यो URL ले HTTP 404 दियो। होस्टनामले प्रतिक्रिया दियो; यसको अर्थ पूरै वेबसाइट बन्द छ भन्ने होइन।'
+            );
+          } else if (responseStatus === 410) {
+            responseSummary = copy(
+              'PAGE REMOVED — this URL returned HTTP 410. The hostname responded; this does not mean the whole website is offline.',
+              'पृष्ठ हटाइएको — यो URL ले HTTP 410 दियो। होस्टनामले प्रतिक्रिया दियो; यसको अर्थ पूरै वेबसाइट बन्द छ भन्ने होइन।'
+            );
+          } else if (responseStatus >= 300 && responseStatus < 400) {
+            responseSummary = copy(
+              `This URL returned HTTP ${responseStatus} and redirects elsewhere; the destination was not checked.`,
+              `यो URL ले HTTP ${responseStatus} दियो र अर्को ठेगानातर्फ रिडाइरेक्ट गर्छ; गन्तव्य जाँचिएन।`
+            );
+          } else if (responseStatus === 405 || responseStatus === 501) {
+            responseSummary = copy(
+              `The server returned HTTP ${responseStatus} to HEAD; this check cannot confirm whether the page exists.`,
+              `HEAD मा सर्भरले HTTP ${responseStatus} दियो; यो जाँचले पृष्ठ छ कि छैन पुष्टि गर्न सक्दैन।`
+            );
+          } else if (responseStatus >= 400) {
+            responseSummary = copy(
+              `The URL returned HTTP ${responseStatus}; page existence could not be confirmed.`,
+              `URL ले HTTP ${responseStatus} दियो; पृष्ठ छ कि छैन पुष्टि गर्न सकिएन।`
+            );
+          } else {
+            responseSummary = copy(
+              `URL responded with HTTP ${responseStatus} to a HEAD request.`,
+              `URL ले HEAD अनुरोधमा HTTP ${responseStatus} जवाफ दियो।`
+            );
+          }
+        }
         title.textContent = domain.platform_lookalike
           ? copy(
             `Possible ${domain.platform_name} impersonation: this hostname is outside its known official domains`,
@@ -420,25 +464,22 @@
           ? copy('scheme not shown', 'ठेगाना योजना देखाइएको छैन')
           : domain.scheme;
         const ending = domain.suffix || domain.tld || copy('not applicable', 'लागू हुँदैन');
-        const responseCode = check.http_status === null ? '' : `${copy('HTTPS response', 'HTTPS प्रतिक्रिया')}: HTTP ${check.http_status}`;
-        metadata.textContent = [responseCode, `${copy('Ending', 'डोमेन अन्त्य')}: ${ending}`, `${domain.tld_type}${country}`, scheme]
+        metadata.textContent = [`${copy('Ending', 'डोमेन अन्त्य')}: ${ending}`, `${domain.tld_type}${country}`, scheme]
           .filter(Boolean)
           .join(' · ');
         details.append(title, host);
+        const responseNote = document.createElement('small');
+        responseNote.className = isNotFound ? 'dp-domain-signal-warning' : 'dp-domain-meta';
+        responseNote.textContent = responseSummary;
+        details.append(responseNote);
         if (isHttpLink) {
           const httpWarning = document.createElement('small');
           httpWarning.className = 'dp-domain-signal-warning';
           httpWarning.textContent = copy(
-            'The submitted URL uses unencrypted HTTP; any HTTPS result below is a separate connection check.',
-            'दिइएको URL इन्क्रिप्ट नगरिएको HTTP हो; तलको HTTPS नतिजा छुट्टै जडान जाँच हो।'
+            'The submitted path and query were checked over unencrypted HTTP.',
+            'दिइएको पथ र query इन्क्रिप्ट नगरिएको HTTP बाट जाँचियो।'
           );
           details.append(httpWarning);
-        }
-        if (isHttpLink || isOtherScheme) {
-          const httpsStatus = document.createElement('small');
-          httpsStatus.className = 'dp-domain-meta';
-          httpsStatus.textContent = `${copy('HTTPS check', 'HTTPS जाँच')}: ${statusMessages[check.status]}`;
-          details.append(httpsStatus);
         }
         details.append(metadata);
         const posture = check.security_posture;

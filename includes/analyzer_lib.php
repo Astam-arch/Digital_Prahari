@@ -1,6 +1,29 @@
 <?php
-function check_domain_online_status(string $host): array
+function get_url_request_error(string $requestTarget, string $scheme, int $port): ?string
 {
+    if (!in_array($scheme, ['http', 'https'], true)) {
+        return 'unsupported_scheme';
+    }
+    if ($port !== ($scheme === 'https' ? 443 : 80)) {
+        return 'unsupported_port';
+    }
+    if (strlen($requestTarget) > 4096) {
+        return 'url_too_long';
+    }
+    if ($requestTarget === '' || $requestTarget[0] !== '/'
+        || preg_match('/[\x00-\x20\x7F\\\\]/', $requestTarget) === 1) {
+        return 'invalid_url';
+    }
+
+    return null;
+}
+
+function check_domain_online_status(string $host, string $requestTarget = '/', string $scheme = 'https', int $port = 443): array
+{
+    $requestError = get_url_request_error($requestTarget, $scheme, $port);
+    if ($requestError !== null) {
+        return ['status' => $requestError, 'http_status' => null];
+    }
     if (filter_var($host, FILTER_VALIDATE_IP) !== false) {
         return ['status' => 'ip_address', 'http_status' => null];
     }
@@ -38,7 +61,7 @@ function check_domain_online_status(string $host): array
 
     $tlsVerificationFailed = false;
     foreach ($publicAddresses as $address) {
-        $curl = curl_init('https://' . $host . '/');
+        $curl = curl_init($scheme . '://' . $host . ':' . $port . $requestTarget);
         if ($curl === false) {
             return ['status' => 'unavailable', 'http_status' => null];
         }
@@ -49,16 +72,17 @@ function check_domain_online_status(string $host): array
         $headerCount = 0;
         $options = [
             CURLOPT_NOBODY => true,
+            CURLOPT_PATH_AS_IS => true,
             CURLOPT_RETURNTRANSFER => true,
             CURLOPT_FOLLOWLOCATION => false,
             CURLOPT_MAXREDIRS => 0,
             CURLOPT_CONNECTTIMEOUT_MS => 1200,
             CURLOPT_TIMEOUT_MS => 2500,
-            CURLOPT_PROTOCOLS => CURLPROTO_HTTPS,
-            CURLOPT_REDIR_PROTOCOLS => CURLPROTO_HTTPS,
+            CURLOPT_PROTOCOLS => $scheme === 'https' ? CURLPROTO_HTTPS : CURLPROTO_HTTP,
+            CURLOPT_REDIR_PROTOCOLS => $scheme === 'https' ? CURLPROTO_HTTPS : CURLPROTO_HTTP,
             CURLOPT_SSL_VERIFYPEER => true,
             CURLOPT_SSL_VERIFYHOST => 2,
-            CURLOPT_RESOLVE => [$host . ':443:' . $curlAddress],
+            CURLOPT_RESOLVE => [$host . ':' . $port . ':' . $curlAddress],
             CURLOPT_PROXY => '',
             CURLOPT_USERAGENT => 'DigitalPrahari-Link-Check/1.0',
             CURLOPT_HEADERFUNCTION => static function ($curlHandle, string $line) use (&$responseHeaders, &$headersComplete, &$headerBytes, &$headerCount): int {
@@ -102,19 +126,23 @@ function check_domain_online_status(string $host): array
         curl_close($curl);
 
         if ($response !== false && $httpStatus >= 100) {
-            return [
+            $result = [
                 'status' => 'reachable',
                 'http_status' => $httpStatus,
-                'security_posture' => assess_security_response_headers($responseHeaders, $headersComplete),
             ];
+            if ($scheme === 'https') {
+                $result['security_posture'] = assess_security_response_headers($responseHeaders, $headersComplete);
+            }
+            return $result;
         }
-        if (in_array($errorCode, [CURLE_SSL_CONNECT_ERROR, CURLE_SSL_PEER_CERTIFICATE, CURLE_SSL_CERTPROBLEM], true)) {
+        if ($scheme === 'https'
+            && in_array($errorCode, [CURLE_SSL_CONNECT_ERROR, CURLE_SSL_PEER_CERTIFICATE, CURLE_SSL_CERTPROBLEM], true)) {
             $tlsVerificationFailed = true;
         }
     }
 
     return [
-        'status' => $tlsVerificationFailed ? 'tls_unverified' : 'https_unreachable',
+        'status' => $tlsVerificationFailed ? 'tls_unverified' : ($scheme === 'https' ? 'https_unreachable' : 'http_unreachable'),
         'http_status' => null,
     ];
 }
@@ -350,6 +378,16 @@ function is_temporary_tunnel_host(string $host): bool
     return false;
 }
 
+function build_url_request_target(array $parsedUrl): string
+{
+    $target = isset($parsedUrl['path']) && $parsedUrl['path'] !== '' ? $parsedUrl['path'] : '/';
+    if (array_key_exists('query', $parsedUrl)) {
+        $target .= '?' . $parsedUrl['query'];
+    }
+
+    return $target;
+}
+
 function analyze_scam_input(string $text, string $lang = 'en'): array
 {
     $language = $lang === 'np' ? 'np' : 'en';
@@ -479,7 +517,8 @@ function analyze_scam_input(string $text, string $lang = 'en'): array
     preg_match_all('~(?:[a-z][a-z0-9+.-]*://|www\.)[^\s<>"\']+|(?<![\p{L}\p{N}_@])(?:\d{1,3}(?:\.\d{1,3}){3}|(?:[\p{L}\p{N}](?:[\p{L}\p{N}-]{0,61}[\p{L}\p{N}])?\.)+[\p{L}]{2,63})(?:/[^\s<>"\']*)?~iu', $text, $matches);
     $domains = [];
     $seenLinks = [];
-    $onlineChecksByHost = [];
+    $onlineChecksByUrl = [];
+    $checkedUrlCount = 0;
     foreach ($matches[0] as $candidate) {
         $candidate = rtrim($candidate, ".,;:!?)\]}");
         $hasExplicitScheme = preg_match('~^[a-z][a-z0-9+.-]*://~i', $candidate) === 1;
@@ -489,11 +528,18 @@ function analyze_scam_input(string $text, string $lang = 'en'): array
         if (!is_string($host)) {
             continue;
         }
-        $host = preg_replace('/^www\./i', '', trim($host, '[]'));
+        $host = trim($host, '[]');
         $host = function_exists('mb_strtolower') ? mb_strtolower($host, 'UTF-8') : strtolower($host);
         $scheme = $hasExplicitScheme ? strtolower((string) ($parsedUrl['scheme'] ?? '')) : 'unspecified';
+        $requestScheme = in_array($scheme, ['http', 'https'], true)
+            ? $scheme
+            : ($scheme === 'unspecified' ? 'https' : $scheme);
+        $requestTarget = build_url_request_target($parsedUrl);
+        $requestPort = isset($parsedUrl['port'])
+            ? (int) $parsedUrl['port']
+            : ($requestScheme === 'http' ? 80 : 443);
         $hasUserInfo = array_key_exists('user', $parsedUrl) || array_key_exists('pass', $parsedUrl);
-        $linkKey = $scheme . '://' . $host . ($hasUserInfo ? '|userinfo' : '');
+        $linkKey = $scheme . '://' . $host . ':' . $requestPort . $requestTarget . ($hasUserInfo ? '|userinfo' : '');
         if (isset($seenLinks[$linkKey])) {
             continue;
         }
@@ -518,16 +564,23 @@ function analyze_scam_input(string $text, string $lang = 'en'): array
             $flags[] = $messages['platform_lookalike'] . ' (' . $platformMatch['name'] . ': ' . $host . ')';
         }
         $domainParts = get_domain_suffix_details($host, $language);
-        if (!array_key_exists($host, $onlineChecksByHost)) {
-            $onlineChecksByHost[$host] = count($onlineChecksByHost) < 4
-                ? check_domain_online_status($host)
-                : ['status' => 'check_limit', 'http_status' => null];
+        $checkKey = $requestScheme . '://' . $host . ':' . $requestPort . $requestTarget;
+        if (!array_key_exists($checkKey, $onlineChecksByUrl)) {
+            $requestError = get_url_request_error($requestTarget, $requestScheme, $requestPort);
+            if ($requestError !== null) {
+                $onlineChecksByUrl[$checkKey] = ['status' => $requestError, 'http_status' => null];
+            } elseif ($checkedUrlCount < 4) {
+                $onlineChecksByUrl[$checkKey] = check_domain_online_status($host, $requestTarget, $requestScheme, $requestPort);
+                $checkedUrlCount++;
+            } else {
+                $onlineChecksByUrl[$checkKey] = ['status' => 'check_limit', 'http_status' => null];
+            }
         }
-        if ($onlineChecksByHost[$host]['status'] === 'tls_unverified') {
+        if ($onlineChecksByUrl[$checkKey]['status'] === 'tls_unverified') {
             $hasUnverifiedCertificate = true;
             $flags[] = $messages['certificate'] . ' (' . $host . ')';
         }
-        if ($onlineChecksByHost[$host]['status'] !== 'reachable') {
+        if ($onlineChecksByUrl[$checkKey]['status'] !== 'reachable') {
             $hasUnverifiedOnlineStatus = true;
         }
         $domains[] = [
@@ -536,7 +589,7 @@ function analyze_scam_input(string $text, string $lang = 'en'): array
             'ip_address' => $looksLikeIp,
             'punycode' => $hasPunycode,
             'internationalized' => $isInternationalized,
-            'online_check' => $onlineChecksByHost[$host],
+            'online_check' => $onlineChecksByUrl[$checkKey],
             'scheme' => $scheme,
             'domain_label' => $domainParts['domain_label'],
             'suffix' => $domainParts['suffix'],

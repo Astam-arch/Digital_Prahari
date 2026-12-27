@@ -132,8 +132,8 @@ select option { color: var(--text); background: var(--panel); }
 .dp-sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; clip-path: inset(50%); }
 input[type="file"].dp-sr-only { width: 1px; min-height: 0; padding: 0; border: 0; }
 .dp-risk-card { min-height: 90px; padding: 15px; border: 1px solid rgba(111, 134, 165, .22); border-radius: 11px; background: rgba(7, 14, 25, .36); }
-.dp-risk-card p { margin: 8px 0 0; color: #c7d2e2; font-size: 12px; }
-.dp-risk { display: inline-flex; min-height: 23px; align-items: center; padding: 2px 9px; border-radius: 999px; font-size: 10px; font-weight: 800; letter-spacing: .035em; }
+.dp-risk-card > p { margin: 8px 0 0; color: #e0e8f3; font-size: 13px; }
+.dp-risk { display: inline-flex; min-height: 27px; align-items: center; padding: 3px 11px; border-radius: 999px; font-size: 11px; font-weight: 800; letter-spacing: .035em; }
 .dp-risk-low { color: #69e6bd; background: rgba(45, 212, 164, .13); }
 .dp-risk-mid { color: #ffd177; background: rgba(246, 184, 74, .14); }
 .dp-risk-high { color: #ff8692; background: rgba(255, 101, 117, .14); }
@@ -143,18 +143,18 @@ input[type="file"].dp-sr-only { width: 1px; min-height: 0; padding: 0; border: 0
 .dp-analysis-reasons-title + .dp-flag-list { margin-top: 6px; }
 .dp-analysis-explanation { margin: 10px 0 0; color: var(--muted); font-size: 12px; }
 .dp-advice { margin-top: 12px !important; color: #dce7f4 !important; }
-.dp-threat-guidance { margin-top: 13px; padding: 13px 14px; border: 1px solid; border-radius: 10px; }
-.dp-threat-guidance-high { border-color: rgba(255, 101, 117, .34); background: rgba(255, 101, 117, .09); }
-.dp-threat-guidance-medium, .dp-threat-guidance-unverified { border-color: rgba(246, 184, 74, .31); background: rgba(246, 184, 74, .065); }
-.dp-threat-guidance-low { border-color: rgba(75, 181, 255, .27); background: rgba(75, 181, 255, .055); }
-.dp-threat-guidance-none { border-color: rgba(111, 134, 165, .23); background: rgba(7, 14, 25, .25); }
-.dp-threat-guidance-alert { margin: 0 0 10px; color: #ff9ba5; font-size: 12px; font-weight: 800; line-height: 1.5; }
-.dp-threat-guidance-medium .dp-threat-guidance-alert, .dp-threat-guidance-unverified .dp-threat-guidance-alert { color: #ffd177; }
-.dp-threat-guidance-low .dp-threat-guidance-alert { color: #83cfff; }
-.dp-threat-guidance-none .dp-threat-guidance-alert { color: #dce7f4; }
-.dp-threat-guidance-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 13px; }
-.dp-threat-guidance-grid h3 { margin: 0 0 6px; color: #e4edf8; font-size: 11px; }
-.dp-threat-guidance-grid ul { display: grid; gap: 6px; margin: 0; padding-left: 17px; color: #c7d2e2; font-size: 11px; line-height: 1.5; overflow-wrap: anywhere; }
+.dp-threat-guidance { margin-top: 15px; padding: 17px; border: 1px solid; border-radius: 13px; }
+.dp-threat-guidance-high { border-color: rgba(255, 112, 128, .62); background: linear-gradient(145deg, rgba(105, 24, 41, .48), rgba(34, 17, 29, .78)); box-shadow: inset 3px 0 0 rgba(255, 101, 117, .72); }
+.dp-threat-guidance-medium, .dp-threat-guidance-unverified { border-color: rgba(246, 184, 74, .48); background: linear-gradient(145deg, rgba(91, 62, 18, .35), rgba(33, 27, 21, .72)); }
+.dp-threat-guidance-low { border-color: rgba(75, 181, 255, .4); background: linear-gradient(145deg, rgba(20, 66, 102, .34), rgba(15, 27, 42, .76)); }
+.dp-threat-guidance-none { border-color: rgba(145, 164, 190, .34); background: rgba(13, 24, 39, .7); }
+.dp-threat-guidance-alert { margin: 0 0 15px; padding: 11px 13px; border-left: 4px solid #ff7887; border-radius: 8px; color: #fff0f2; background: rgba(107, 24, 40, .48); font-size: 14px; font-weight: 800; line-height: 1.55; }
+.dp-threat-guidance-medium .dp-threat-guidance-alert, .dp-threat-guidance-unverified .dp-threat-guidance-alert { border-left-color: #ffc454; color: #fff5db; background: rgba(100, 69, 17, .42); }
+.dp-threat-guidance-low .dp-threat-guidance-alert { border-left-color: #62c6ff; color: #e5f5ff; background: rgba(27, 82, 120, .4); }
+.dp-threat-guidance-none .dp-threat-guidance-alert { border-left-color: #b0c0d5; color: #f0f4fa; background: rgba(104, 126, 154, .17); }
+.dp-threat-guidance-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+.dp-threat-guidance-grid h3 { margin: 0 0 9px; color: #fff; font-size: 14px; }
+.dp-threat-guidance-grid ul { display: grid; gap: 9px; margin: 0; padding-left: 20px; color: #edf2f9; font-size: 13px; line-height: 1.7; overflow-wrap: anywhere; }
 .dp-threat-guidance-grid li::marker { color: #ff9ba5; }
 .dp-domain-card { margin-top: 15px; padding: 15px; border: 1px solid rgba(111, 134, 165, .23); border-radius: 11px; background: rgba(27, 41, 60, .6); }
 .dp-domain-card h3 { margin: 0; font-size: 13px; }
