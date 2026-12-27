@@ -63,37 +63,25 @@ $serviceModules = [
     ],
     [
         'number' => '02',
-        'title' => 'Digital Rakshak',
-        'description' => dp_t('Warning signs for fake profiles and brands', 'नक्कली प्रोफाइल र ब्रान्डका चेतावनी सङ्केत'),
-        'href' => 'impersonation.php',
-    ],
-    [
-        'number' => '03',
         'title' => 'Smart Report',
         'description' => dp_t('Private evidence fingerprints and report drafts', 'निजी प्रमाण फिङ्गरप्रिन्ट र रिपोर्ट मस्यौदा'),
         'href' => 'report.php',
     ],
     [
-        'number' => '04',
+        'number' => '03',
         'title' => 'CyberClass',
         'description' => dp_t('Practice safer choices in Nepal-focused scenarios', 'नेपाल केन्द्रित परिदृश्यबाट सुरक्षित निर्णय अभ्यास'),
         'href' => 'quiz.php',
     ],
     [
-        'number' => '05',
-        'title' => 'WiFi Guardian',
-        'description' => dp_t('Review Wi-Fi portal warning signs and device remote-access settings', 'Wi-Fi लगइन पृष्ठका जोखिम र उपकरणको रिमोट पहुँच सेटिङ जाँच्नुहोस्'),
-        'href' => 'wifi-guardian.php',
-    ],
-    [
-        'number' => '06',
+        'number' => '04',
         'title' => 'Password Check',
         'description' => dp_t('Check password length and variety privately on this device', 'यस उपकरणमै पासवर्डको लम्बाइ र विविधता निजी रूपमा जाँच्नुहोस्'),
         'href' => 'response-guide.php',
         'anchor' => '#password-checker',
     ],
     [
-        'number' => '07',
+        'number' => '05',
         'title' => dp_t('Analysis', 'स्क्याम प्राथमिक सहायता'),
         'description' => dp_t('Get a private, prioritized response checklist for what happened to you', 'तपाईंलाई के भयो भन्ने आधारमा निजी र प्राथमिकताक्रमको कार्यसूची पाउनुहोस्'),
         'href' => 'response-guide.php',
@@ -124,7 +112,7 @@ $serviceModules = [
 <section class="dp-section dp-container">
   <div class="dp-ecosystem-heading dp-scroll-reveal">
     <div>
-      <span class="dp-eyebrow"><?= htmlspecialchars(dp_t('ONE PLATFORM · SEVEN CONNECTED SERVICES', 'एउटै प्लेटफर्म · सात जोडिएका सेवाहरू'), ENT_QUOTES, 'UTF-8') ?></span>
+      <span class="dp-eyebrow"><?= htmlspecialchars(dp_t('ONE PLATFORM · FIVE CONNECTED SERVICES', 'एउटै प्लेटफर्म · पाँच जोडिएका सेवाहरू'), ENT_QUOTES, 'UTF-8') ?></span>
       <h2><?= htmlspecialchars(dp_t('Digital safety, all in one place.', 'डिजिटल सुरक्षा, एउटै ठाउँमा।'), ENT_QUOTES, 'UTF-8') ?></h2>
     </div>
     <p><?= htmlspecialchars(dp_t('Detect. Prevent. Report. Educate.', 'पहिचान। रोकथाम। रिपोर्ट। शिक्षा।'), ENT_QUOTES, 'UTF-8') ?></p>

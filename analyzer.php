@@ -5,7 +5,7 @@ require __DIR__ . '/includes/header.php';
 ?>
 <section class="dp-page dp-container">
   <div class="dp-page-heading">
-    <span class="dp-eyebrow"><?= htmlspecialchars(dp_t('MESSAGE & LINK CHECK', 'सन्देश र लिङ्क जाँच'), ENT_QUOTES, 'UTF-8') ?></span>
+    <span class="dp-eyebrow"><?= htmlspecialchars(dp_t('Qr & LINK CHECK', 'सन्देश र लिङ्क जाँच'), ENT_QUOTES, 'UTF-8') ?></span>
     <h1><?= htmlspecialchars(dp_t('Scam & URL Analyzer', 'स्क्याम र URL विश्लेषक'), ENT_QUOTES, 'UTF-8') ?></h1>
     <p><?= htmlspecialchars(dp_t('Check suspicious messages and links for common warning signs. Known domains for WhatsApp, Facebook, Instagram, Snapchat, Messenger, TikTok, Telegram, Viber, X, YouTube, LinkedIn, and Discord are recognized, but a match does not prove a link or its content is safe.', 'शङ्कास्पद सन्देश र लिङ्कमा सामान्य चेतावनी संकेत जाँच्नुहोस्। WhatsApp, Facebook, Instagram, Snapchat, Messenger, TikTok, Telegram, Viber, X, YouTube, LinkedIn र Discord का ज्ञात डोमेन पहिचान गरिन्छन्, तर डोमेन मिल्दैमा लिङ्क वा यसको सामग्री सुरक्षित भएको प्रमाण हुँदैन।'), ENT_QUOTES, 'UTF-8') ?></p>
   </div>

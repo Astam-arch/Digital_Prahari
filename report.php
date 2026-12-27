@@ -4,7 +4,7 @@ require __DIR__ . '/includes/header.php';
 ?>
 <section class="dp-page dp-container dp-report-page">
   <div class="dp-page-heading">
-    <span class="dp-eyebrow"><?= htmlspecialchars(dp_t('SCAMSATHI · COMPLAINT PREPARATION', 'स्क्यामसाथी · उजुरी तयारी'), ENT_QUOTES, 'UTF-8') ?></span>
+    <span class="dp-eyebrow"><?= htmlspecialchars(dp_t('Smart Report · COMPLAINT PREPARATION', 'स्क्यामसाथी · उजुरी तयारी'), ENT_QUOTES, 'UTF-8') ?></span>
     <h1><?= htmlspecialchars(dp_t('Prepare a cyber incident complaint letter.', 'साइबर घटनाको उजुरी पत्र तयार गर्नुहोस्।'), ENT_QUOTES, 'UTF-8') ?></h1>
     <p><?= htmlspecialchars(dp_t('Complete a local consistency check, review your report, then open a prefilled Gmail draft addressed to Nepal Police Cyber Bureau. Digital Prahari cannot prove that fraud occurred or file a complaint for you.', 'स्थानीय रूपमा विवरणको मिलान जाँच गरी रिपोर्ट समीक्षा गरेपछि नेपाल प्रहरी साइबर ब्युरोलाई पठाउने Gmail मस्यौदा खोल्नुहोस्। डिजिटल प्रहरीले ठगी भएको प्रमाणित गर्न वा तपाईंको तर्फबाट उजुरी दर्ता गर्न सक्दैन।'), ENT_QUOTES, 'UTF-8') ?></p>
   </div>
