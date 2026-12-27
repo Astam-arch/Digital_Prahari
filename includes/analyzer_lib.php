@@ -43,6 +43,10 @@ function check_domain_online_status(string $host): array
             return ['status' => 'unavailable', 'http_status' => null];
         }
         $curlAddress = strpos($address, ':') === false ? $address : '[' . $address . ']';
+        $responseHeaders = [];
+        $headersComplete = true;
+        $headerBytes = 0;
+        $headerCount = 0;
         $options = [
             CURLOPT_NOBODY => true,
             CURLOPT_RETURNTRANSFER => true,
@@ -57,6 +61,35 @@ function check_domain_online_status(string $host): array
             CURLOPT_RESOLVE => [$host . ':443:' . $curlAddress],
             CURLOPT_PROXY => '',
             CURLOPT_USERAGENT => 'DigitalPrahari-Link-Check/1.0',
+            CURLOPT_HEADERFUNCTION => static function ($curlHandle, string $line) use (&$responseHeaders, &$headersComplete, &$headerBytes, &$headerCount): int {
+                $length = strlen($line);
+                if (preg_match('/^HTTP\/\S+\s+\d+/i', $line) === 1) {
+                    $responseHeaders = [];
+                    $headerBytes = 0;
+                    $headerCount = 0;
+                }
+                $headerBytes += $length;
+                $headerCount++;
+                if ($headerBytes > 16384 || $headerCount > 64) {
+                    $headersComplete = false;
+                    return $length;
+                }
+                if (strpos($line, ':') !== false) {
+                    [$name, $value] = explode(':', $line, 2);
+                    $name = strtolower(trim($name));
+                    if (in_array($name, [
+                        'strict-transport-security',
+                        'content-security-policy',
+                        'x-content-type-options',
+                        'referrer-policy',
+                        'x-frame-options',
+                        'set-cookie',
+                    ], true)) {
+                        $responseHeaders[$name][] = trim($value);
+                    }
+                }
+                return $length;
+            },
         ];
         if (!curl_setopt_array($curl, $options)) {
             curl_close($curl);
@@ -69,7 +102,11 @@ function check_domain_online_status(string $host): array
         curl_close($curl);
 
         if ($response !== false && $httpStatus >= 100) {
-            return ['status' => 'reachable', 'http_status' => $httpStatus];
+            return [
+                'status' => 'reachable',
+                'http_status' => $httpStatus,
+                'security_posture' => assess_security_response_headers($responseHeaders, $headersComplete),
+            ];
         }
         if (in_array($errorCode, [CURLE_SSL_CONNECT_ERROR, CURLE_SSL_PEER_CERTIFICATE, CURLE_SSL_CERTPROBLEM], true)) {
             $tlsVerificationFailed = true;
@@ -79,6 +116,91 @@ function check_domain_online_status(string $host): array
     return [
         'status' => $tlsVerificationFailed ? 'tls_unverified' : 'https_unreachable',
         'http_status' => null,
+    ];
+}
+
+function assess_security_response_headers(array $headers, bool $complete = true): array
+{
+    if (!$complete) {
+        return [
+            'complete' => false,
+            'missing' => [],
+            'cookies_observed' => null,
+            'cookies_missing_secure' => null,
+            'cookies_missing_httponly' => null,
+            'cookies_missing_samesite' => null,
+            'samesite_none_without_secure' => null,
+        ];
+    }
+
+    $missing = [];
+    if (empty($headers['strict-transport-security'])) {
+        $missing[] = 'hsts';
+    }
+    if (empty($headers['content-security-policy'])) {
+        $missing[] = 'csp';
+    }
+    if (empty($headers['x-content-type-options'])
+        || !in_array('nosniff', array_map('strtolower', $headers['x-content-type-options']), true)) {
+        $missing[] = 'nosniff';
+    }
+    if (empty($headers['referrer-policy'])) {
+        $missing[] = 'referrer_policy';
+    }
+    $hasFrameProtection = !empty($headers['x-frame-options']);
+    foreach ($headers['content-security-policy'] ?? [] as $policy) {
+        if (preg_match('/(?:^|;)\s*frame-ancestors(?:\s|;|$)/i', $policy) === 1) {
+            $hasFrameProtection = true;
+        }
+    }
+    if (!$hasFrameProtection) {
+        $missing[] = 'frame_protection';
+    }
+
+    $cookiesObserved = 0;
+    $cookiesMissingSecure = 0;
+    $cookiesMissingHttpOnly = 0;
+    $cookiesMissingSameSite = 0;
+    $sameSiteNoneWithoutSecure = 0;
+    foreach ($headers['set-cookie'] ?? [] as $cookieHeader) {
+        $cookiesObserved++;
+        $attributes = array_slice(explode(';', $cookieHeader), 1);
+        $hasSecure = false;
+        $hasHttpOnly = false;
+        $sameSite = null;
+        foreach ($attributes as $attribute) {
+            $parts = explode('=', trim($attribute), 2);
+            $name = strtolower(trim($parts[0]));
+            if ($name === 'secure') {
+                $hasSecure = true;
+            } elseif ($name === 'httponly') {
+                $hasHttpOnly = true;
+            } elseif ($name === 'samesite') {
+                $sameSite = strtolower(trim($parts[1] ?? ''));
+            }
+        }
+        if (!$hasSecure) {
+            $cookiesMissingSecure++;
+        }
+        if (!$hasHttpOnly) {
+            $cookiesMissingHttpOnly++;
+        }
+        if ($sameSite === null || $sameSite === '') {
+            $cookiesMissingSameSite++;
+        }
+        if ($sameSite === 'none' && !$hasSecure) {
+            $sameSiteNoneWithoutSecure++;
+        }
+    }
+
+    return [
+        'complete' => true,
+        'missing' => $missing,
+        'cookies_observed' => $cookiesObserved,
+        'cookies_missing_secure' => $cookiesMissingSecure,
+        'cookies_missing_httponly' => $cookiesMissingHttpOnly,
+        'cookies_missing_samesite' => $cookiesMissingSameSite,
+        'samesite_none_without_secure' => $sameSiteNoneWithoutSecure,
     ];
 }
 

@@ -187,7 +187,14 @@
       || result.guidance.safety_actions.some((item) => typeof item !== 'string')
       || result.domains.some((domain) => !domain || typeof domain.host !== 'string'
         || !domain.online_check || !onlineStatuses.includes(domain.online_check.status)
-        || !(domain.online_check.http_status === null || Number.isInteger(domain.online_check.http_status)))
+        || !(domain.online_check.http_status === null || Number.isInteger(domain.online_check.http_status))
+        || (domain.online_check.security_posture !== undefined && domain.online_check.security_posture !== null
+          && (!Array.isArray(domain.online_check.security_posture.missing)
+            || typeof domain.online_check.security_posture.complete !== 'boolean'
+            || !['cookies_observed', 'cookies_missing_secure', 'cookies_missing_httponly',
+              'cookies_missing_samesite', 'samesite_none_without_secure'].every((key) =>
+              domain.online_check.security_posture[key] === null
+              || Number.isInteger(domain.online_check.security_posture[key])))))
       || result.risk_factors.some((factor) => !factor || typeof factor.label !== 'string'
         || !Number.isInteger(factor.points) || factor.points < 0 || typeof factor.detected !== 'boolean')) {
       throw new Error(copy('The analysis response was invalid.', 'विश्लेषणको प्रतिक्रिया अमान्य छ।'));
@@ -434,6 +441,82 @@
           details.append(httpsStatus);
         }
         details.append(metadata);
+        const posture = check.security_posture;
+        if (posture) {
+          const postureBox = document.createElement('div');
+          postureBox.className = 'dp-domain-posture';
+          const postureTitle = document.createElement('strong');
+          postureTitle.textContent = copy('Observed security headers & cookies', 'देखिएका सुरक्षा हेडर र कुकी');
+          postureBox.append(postureTitle);
+          if (!posture.complete) {
+            const incomplete = document.createElement('small');
+            incomplete.textContent = copy(
+              'Header response was incomplete; no missing-header or cookie conclusion is shown.',
+              'हेडर प्रतिक्रिया अपूर्ण थियो; हराएका हेडर वा कुकीबारे निष्कर्ष देखाइएको छैन।'
+            );
+            postureBox.append(incomplete);
+          } else {
+            const headerNames = {
+              hsts: copy('HSTS', 'HSTS'),
+              csp: copy('Content Security Policy', 'Content Security Policy'),
+              nosniff: copy('X-Content-Type-Options: nosniff', 'X-Content-Type-Options: nosniff'),
+              referrer_policy: copy('Referrer-Policy', 'Referrer-Policy'),
+              frame_protection: copy('Frame protection (CSP/X-Frame-Options)', 'फ्रेम सुरक्षा (CSP/X-Frame-Options)'),
+            };
+            const missingHeaders = posture.missing.map((key) => headerNames[key]).filter(Boolean);
+            const headerText = document.createElement('small');
+            headerText.textContent = missingHeaders.length
+              ? `${copy('Not observed on this response', 'यो प्रतिक्रियामा नदेखिएका')}: ${missingHeaders.join(', ')}. ${copy('This is a configuration signal, not proof of a vulnerability.', 'यो कन्फिगरेसन सङ्केत हो, कमजोरीको प्रमाण होइन।')}`
+              : copy(
+                'Checked headers were present on this response; this does not prove the site is secure.',
+                'जाँचिएका हेडर यस प्रतिक्रियामा थिए; यसले साइट सुरक्षित भएको प्रमाणित गर्दैन।'
+              );
+            postureBox.append(headerText);
+
+            const cookieText = document.createElement('small');
+            if (posture.cookies_observed === 0) {
+              cookieText.textContent = copy(
+                'No Set-Cookie header was observed on HEAD /. Other pages or login flows may set cookies.',
+                'HEAD / प्रतिक्रियामा Set-Cookie हेडर देखिएन। अन्य पृष्ठ वा लगइन प्रक्रियाले कुकी सेट गर्न सक्छ।'
+              );
+            } else {
+              const cookieIssues = [];
+              if (posture.cookies_missing_secure > 0) {
+                cookieIssues.push(`${posture.cookies_missing_secure} ${copy('missing Secure', 'मा Secure छैन')}`);
+              }
+              if (posture.cookies_missing_httponly > 0) {
+                cookieIssues.push(`${posture.cookies_missing_httponly} ${copy('missing HttpOnly', 'मा HttpOnly छैन')}`);
+              }
+              if (posture.cookies_missing_samesite > 0) {
+                cookieIssues.push(`${posture.cookies_missing_samesite} ${copy('missing SameSite', 'मा SameSite छैन')}`);
+              }
+              const cookieLimitations = [];
+              if (posture.cookies_missing_secure > 0) {
+                cookieLimitations.push(copy(
+                  'Missing Secure may allow a cookie to be sent over HTTP on a matching host.',
+                  'Secure नभए मिल्दो होस्टमा HTTP बाट कुकी पठिन सक्छ।'
+                ));
+              }
+              if (posture.cookies_missing_httponly > 0) {
+                cookieLimitations.push(copy(
+                  'Missing HttpOnly can expose a cookie to JavaScript if an XSS flaw exists.',
+                  'HttpOnly नभए XSS कमजोरी हुँदा JavaScript ले कुकी पढ्न सक्छ।'
+                ));
+              }
+              if (posture.cookies_missing_samesite > 0) {
+                cookieLimitations.push(copy(
+                  'Missing SameSite may weaken cross-site request protections; it does not prove cookie theft.',
+                  'SameSite नभए क्रस-साइट अनुरोध सुरक्षा कमजोर हुन सक्छ; यसले कुकी चोरी प्रमाणित गर्दैन।'
+                ));
+              }
+              cookieText.textContent = cookieIssues.length
+                ? `${posture.cookies_observed} ${copy('cookie(s) observed', 'कुकी देखिए')}: ${cookieIssues.join('; ')}. ${cookieLimitations.join(' ')} ${copy('This check cannot determine whether cookies can be stolen.', 'यो जाँचले कुकी चोरी हुन सक्छ कि सक्दैन भनी निर्धारण गर्दैन।')}`
+                : `${posture.cookies_observed} ${copy('cookie(s) observed with Secure, HttpOnly, and SameSite attributes.', 'कुकीमा Secure, HttpOnly र SameSite विशेषता देखिए।')} ${copy('This is not a guarantee against theft.', 'यसले चोरी नहुने ग्यारेन्टी गर्दैन।')}`;
+            }
+            postureBox.append(cookieText);
+          }
+          details.append(postureBox);
+        }
         row.append(icon, details);
         domainsOutput.append(row);
       });

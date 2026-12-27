@@ -169,6 +169,8 @@ input[type="file"].dp-sr-only { width: 1px; min-height: 0; padding: 0; border: 0
 .dp-domain-row .dp-domain-platform.is-known { color: #8ed4ff; }
 .dp-domain-row .dp-domain-platform.is-lookalike { color: #ff9aa4; }
 .dp-domain-row .dp-domain-signal-warning { margin-top: 5px; color: #ff9aa4; line-height: 1.45; }
+.dp-domain-row .dp-domain-posture { display: grid; gap: 5px; margin-top: 8px; padding: 8px; border: 1px solid rgba(246, 184, 74, .2); border-radius: 7px; background: rgba(246, 184, 74, .04); color: #d4dce8; line-height: 1.5; }
+.dp-domain-row .dp-domain-posture strong { color: #f2c879; font-size: 10px; }
 .dp-domain-reference, .dp-domain-match { border-color: rgba(75, 181, 255, .25); color: #83cfff; background: rgba(75, 181, 255, .07); }
 .dp-domain-online { border-color: rgba(65, 200, 150, .3); color: #7be0bd; background: rgba(65, 200, 150, .07); }
 .dp-domain-warning { border-color: rgba(255, 101, 117, .27); color: #ff929e; background: rgba(255, 101, 117, .08); }
