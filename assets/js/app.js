@@ -921,7 +921,7 @@
   if (reportForm) {
     document.body.classList.add('dp-report-print-page');
     const fileInput = document.getElementById('evidenceFiles');
-    const signatureInput = document.getElementById('signatureFile');
+    const signatureInput = document.getElementById('signatureEvidence');
     const signatureStatus = document.getElementById('signatureStatus');
     const hashList = document.getElementById('evidenceHashes');
     const reportPaper = document.getElementById('reportPaper');
@@ -929,6 +929,7 @@
     const copyButton = document.getElementById('copyReport');
     const downloadButton = document.getElementById('downloadReport');
     const printButton = document.getElementById('printReport');
+    const shareButton = document.getElementById('shareEvidenceEmail');
     const emailButton = document.getElementById('emailReport');
     const draftStatus = document.getElementById('reportDraftStatus');
     const reportLetterDate = document.getElementById('reportLetterDate');
@@ -953,7 +954,8 @@
     let reportActionsReady = false;
     const signatureSizeLimit = 10 * 1024 * 1024;
     const evidenceFileSizeLimit = 10 * 1024 * 1024;
-    const evidenceFileCountLimit = 5;
+    const evidenceTotalSizeLimit = 25 * 1024 * 1024;
+    const evidenceFileCountLimit = 10;
     const isSupportedSignature = (file) => file.type !== 'image/svg+xml'
       && (file.type.startsWith('image/') || /\.(?:avif|bmp|gif|heic|heif|jpe?g|png|tiff?|webp)$/i.test(file.name));
     const validateApplicantContact = () => {
@@ -977,23 +979,34 @@
     incidentDateUnknown.addEventListener('change', updateIncidentDateRequirement);
     updateIncidentDateRequirement();
     validateApplicantContact();
-    const createEmailDraftHref = () => {
+    const createEmailDraft = () => {
       const recipient = reportForm.dataset.bureauEmail?.trim() || '';
-      if (!letterText || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(recipient)) return '';
+      if (!letterText || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(recipient)) return null;
       const applicantName = document.getElementById('applicantName').value.trim().replace(/[\r\n]+/g, ' ');
       const incidentType = document.getElementById('incidentType').selectedOptions[0]?.textContent.trim() || '';
       const subject = `${copy('Cyber incident report', 'साइबर घटना रिपोर्ट')} — ${incidentType} — ${applicantName}`;
       const body = `${letterText}\n\n${copy(
-        'Reminder: Attach the saved PDF, signed letter, and original evidence yourself before sending.',
-        'स्मरण: पठाउनुअघि सुरक्षित गरेको PDF, हस्ताक्षर गरिएको पत्र र मूल प्रमाण आफैँ संलग्न गर्नुहोस्।'
+        'Reminder: Attach the saved PDF and review the original evidence before sending.',
+        'स्मरण: पठाउनुअघि सुरक्षित गरेको PDF संलग्न गरी मूल प्रमाण जाँच्नुहोस्।'
       )}`;
-      return `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(recipient)}&su=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+      return { recipient, subject, body };
+    };
+    const createEmailDraftHref = () => {
+      const draft = createEmailDraft();
+      if (!draft) return '';
+      return `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(draft.recipient)}&su=${encodeURIComponent(draft.subject)}&body=${encodeURIComponent(draft.body)}`;
     };
     const setReportActionsEnabled = (enabled) => {
       reportActionsReady = enabled;
       copyButton.disabled = !enabled;
       downloadButton.disabled = !enabled;
       printButton.disabled = !enabled;
+      const selectedFiles = Array.from(fileInput.files || []);
+      const hasShareableFiles = selectedFiles.length > 0
+        && typeof navigator.share === 'function'
+        && typeof navigator.canShare === 'function'
+        && navigator.canShare({ files: selectedFiles });
+      shareButton.disabled = !enabled || !accuracyConfirm.checked || !emailConsent.checked || !hasShareableFiles;
       if (!enabled || !accuracyConfirm.checked || !emailConsent.checked) {
         emailButton.removeAttribute('href');
         emailButton.setAttribute('aria-disabled', 'true');
@@ -1033,25 +1046,10 @@
     emailConsent.addEventListener('change', updateEmailConsent);
 
     signatureInput?.addEventListener('change', () => {
-      const file = signatureInput.files?.[0];
-      if (!file) {
-        signatureStatus.textContent = '';
-      } else if (!isSupportedSignature(file)) {
-        signatureStatus.textContent = copy(
-          'Choose a supported photo or image for the signature.',
-          'हस्ताक्षरका लागि चल्ने फोटो वा तस्बिर छान्नुहोस्।'
-        );
-      } else if (file.size > signatureSizeLimit) {
-        signatureStatus.textContent = copy(
-          'The signature image must be 10 MB or smaller.',
-          'हस्ताक्षरको तस्बिर १० MB वा सोभन्दा सानो हुनुपर्छ।'
-        );
-      } else {
-        signatureStatus.textContent = `${file.name} · ${formatBytes(file.size)}. ${copy(
-          'Create the letter to include it.',
-          'समावेश गर्न उजुरी पत्र तयार गर्नुहोस्।'
-        )}`;
-      }
+      const file = Array.from(fileInput.files || [])[Number(signatureInput.value)];
+      signatureStatus.textContent = file
+        ? `${file.name} · ${copy('This image will appear in the letter; use Share report + evidence to include the original file.', 'यो तस्बिर पत्रमा देखिनेछ; मूल फाइल संलग्न गर्न Share report + evidence प्रयोग गर्नुहोस्।')}`
+        : '';
     });
 
     fileInput?.addEventListener('change', async () => {
@@ -1061,15 +1059,24 @@
       markDraftOutdated();
       hashList.replaceChildren();
       const files = Array.from(fileInput.files || []);
+      signatureInput.replaceChildren(new Option(
+        copy('No signature image selected', 'हस्ताक्षरको तस्बिर छानिएको छैन'),
+        ''
+      ));
+      signatureInput.disabled = true;
+      signatureStatus.textContent = '';
       if (!files.length) {
         markDraftOutdated();
         if (reportPaper.hidden) hashStatus.textContent = '';
         return;
       }
-      if (files.length > evidenceFileCountLimit || files.some((file) => file.size > evidenceFileSizeLimit)) {
+      const totalFileSize = files.reduce((total, file) => total + file.size, 0);
+      if (files.length > evidenceFileCountLimit
+        || files.some((file) => file.size > evidenceFileSizeLimit)
+        || totalFileSize > evidenceTotalSizeLimit) {
         hashStatus.textContent = copy(
-          'Choose no more than five evidence files, each 10 MB or smaller.',
-          '१० MB वा सोभन्दा साना बढीमा पाँच प्रमाण फाइल छान्नुहोस्।'
+          'Choose up to 10 files, each 10 MB or smaller and 25 MB total.',
+          '१० वटासम्म फाइल छान्नुहोस्; प्रत्येक १० MB वा सोभन्दा सानो र जम्मा २५ MB सम्म।'
         );
         markDraftOutdated();
         return;
@@ -1085,6 +1092,11 @@
         }
         fingerprints = hashedFiles;
         hashingEvidence = false;
+        files.forEach((file, index) => {
+          if (!isSupportedSignature(file) || file.size > signatureSizeLimit) return;
+          signatureInput.add(new Option(`${file.name} · ${formatBytes(file.size)}`, String(index)));
+        });
+        signatureInput.disabled = signatureInput.options.length === 1;
         fingerprints.forEach((item) => {
           const row = document.createElement('div');
           row.className = 'dp-hash-item';
@@ -1109,23 +1121,6 @@
 
     reportForm.addEventListener('submit', (event) => {
       event.preventDefault();
-      const signatureFile = signatureInput.files?.[0] || null;
-      if (signatureFile && !isSupportedSignature(signatureFile)) {
-        signatureStatus.textContent = copy(
-          'Choose a supported photo or image for the signature.',
-          'हस्ताक्षरका लागि चल्ने फोटो वा तस्बिर छान्नुहोस्।'
-        );
-        signatureInput.focus();
-        return;
-      }
-      if (signatureFile && signatureFile.size > signatureSizeLimit) {
-        signatureStatus.textContent = copy(
-          'The signature image must be 10 MB or smaller.',
-          'हस्ताक्षरको तस्बिर १० MB वा सोभन्दा सानो हुनुपर्छ।'
-        );
-        signatureInput.focus();
-        return;
-      }
       validateApplicantContact();
       if (!contactInput.checkValidity()) {
         contactInput.reportValidity();
@@ -1133,6 +1128,10 @@
         return;
       }
       const selectedEvidenceFiles = Array.from(fileInput.files || []);
+      const signatureIndex = signatureInput.value === '' ? -1 : Number(signatureInput.value);
+      const signatureFile = Number.isInteger(signatureIndex) && signatureIndex >= 0
+        ? selectedEvidenceFiles[signatureIndex] || null
+        : null;
       if (hashingEvidence || selectedEvidenceFiles.length !== fingerprints.length) {
         draftStatus.textContent = copy(
           'Wait for evidence checks to finish, or remove files that could not be fingerprinted, then try again.',
@@ -1175,7 +1174,7 @@
       reportLetterDate.textContent = preparedDate;
       const evidenceText = fingerprints.length
         ? fingerprints.map((file) => `- ${file.name.replace(/[\r\n]/g, ' ')} (${formatBytes(file.size)})\n  SHA-256: ${file.hash}`).join('\n')
-        : copy('No evidence fingerprints prepared. Attach original evidence separately.', 'प्रमाण फाइलको फिङ्गरप्रिन्ट बनाइएको छैन। मूल प्रमाण छुट्टै संलग्न गर्नुहोस्।');
+        : copy('No evidence files selected.', 'कुनै प्रमाण फाइल छानिएको छैन।');
       const signatureMarker = signatureFile
         ? copy('[Uploaded signature image]', '[अपलोड गरिएको हस्ताक्षर तस्बिर]')
         : `${copy('Signature', 'हस्ताक्षर')}: ______________________________`;
@@ -1211,7 +1210,7 @@
         copy('Steps already taken', 'पहिले नै चालिएका कदम'),
         actionsTaken || notProvided,
         '',
-        copy('Evidence references (fingerprints only; attach originals separately)', 'प्रमाण सन्दर्भ (फिङ्गरप्रिन्ट मात्र; मूल फाइल छुट्टै संलग्न गर्नुहोस्)'),
+        copy('Evidence file inventory and SHA-256 fingerprints (attach/share originals with this report)', 'प्रमाण फाइलको सूची र SHA-256 फिङ्गरप्रिन्ट (मूल फाइल रिपोर्टसँग संलग्न/साझा गर्नुहोस्)'),
         evidenceText,
         '',
         copy(
@@ -1299,7 +1298,7 @@
           : copy('The incident date is present and is not in the future.', 'घटनाको मिति उपलब्ध छ र भविष्यको होइन।'),
         copy(`Reported outcome: ${incidentOutcome}. This is applicant-provided information, not independently verified.`, `उल्लेख गरिएको परिणाम: ${incidentOutcome}. यो उजुरीकर्ताले दिएको जानकारी हो, स्वतन्त्र रूपमा प्रमाणित गरिएको होइन।`),
         fingerprints.length
-          ? copy(`${fingerprints.length} evidence file(s) fingerprinted locally; originals are still required as attachments.`, `${fingerprints.length} प्रमाण फाइलको फिङ्गरप्रिन्ट स्थानीय रूपमा बनाइयो; मूल फाइल अझै संलग्न गर्नुपर्छ।`)
+          ? copy(`${fingerprints.length} evidence file(s) fingerprinted locally; include the originals when sharing or attach them to the Gmail draft.`, `${fingerprints.length} प्रमाण फाइलको फिङ्गरप्रिन्ट स्थानीय रूपमा बनाइयो; साझा गर्दा मूल फाइल समावेश गर्नुहोस् वा Gmail मस्यौदामा संलग्न गर्नुहोस्।`)
           : copy('No evidence file was selected. You may still prepare a report; attach evidence separately if available.', 'कुनै प्रमाण फाइल छानिएको छैन। रिपोर्ट तयार गर्न सकिन्छ; उपलब्ध भए प्रमाण छुट्टै संलग्न गर्नुहोस्।'),
       ];
       verificationChecks.replaceChildren(...checkLines.map((line) => {
@@ -1338,14 +1337,41 @@
 
     printButton?.addEventListener('click', () => window.print());
 
+    shareButton?.addEventListener('click', async () => {
+      const draft = createEmailDraft();
+      const files = Array.from(fileInput.files || []);
+      if (!draft || !files.length || typeof navigator.share !== 'function'
+        || typeof navigator.canShare !== 'function' || !navigator.canShare({ files })) {
+        draftStatus.textContent = copy(
+          'This browser cannot share these files directly. Open the Gmail draft and attach the selected originals manually.',
+          'यो ब्राउजरले यी फाइल सिधै साझा गर्न सक्दैन। Gmail मस्यौदा खोलेर छानिएका मूल फाइल आफैँ संलग्न गर्नुहोस्।'
+        );
+        return;
+      }
+      const shareText = `${copy('Please address this report to:', 'कृपया यो रिपोर्टमा प्राप्तकर्ता राख्नुहोस्:')} ${draft.recipient}\n\n${draft.body}`;
+      try {
+        await navigator.share({ files, title: draft.subject, text: shareText });
+        draftStatus.textContent = copy(
+          'The share sheet closed. Check the selected email app, confirm the recipient and attachments, and press Send yourself.',
+          'Share बन्द भयो। छानिएको इमेल एपमा प्राप्तकर्ता र संलग्नक जाँचेर आफैँ Send थिच्नुहोस्।'
+        );
+      } catch (error) {
+        if (error.name === 'AbortError') {
+          draftStatus.textContent = copy('Sharing was cancelled; no email was sent.', 'साझा गर्ने कार्य रद्द भयो; कुनै इमेल पठाइएन।');
+          return;
+        }
+        draftStatus.textContent = `${copy('Could not share the report files: ', 'रिपोर्ट फाइल साझा गर्न सकिएन: ')}${error.message}`;
+      }
+    });
+
     emailButton?.addEventListener('click', (event) => {
       if (emailButton.getAttribute('aria-disabled') === 'true') {
         event.preventDefault();
         return;
       }
       draftStatus.textContent = copy(
-        'Gmail opens with your report details. Attach the PDF, signature, and original evidence, review the draft, and press Send yourself.',
-        'तपाईंको रिपोर्ट विवरणसहित Gmail खुल्छ। PDF, हस्ताक्षर र मूल प्रमाण संलग्न गरी मस्यौदा समीक्षा गरेर आफैँ Send थिच्नुहोस्।'
+        'Gmail opens with the recipient, subject, and report. Attach the saved PDF and selected original files, review the draft, and press Send yourself.',
+        'प्राप्तकर्ता, विषय र रिपोर्टसहित Gmail खुल्छ। सुरक्षित PDF र छानिएका मूल फाइल संलग्न गरी मस्यौदा समीक्षा गरेर आफैँ Send थिच्नुहोस्।'
       );
     });
   }
